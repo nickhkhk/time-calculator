@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>時間計算機</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* Layout idea: one-column "station clock" tool — tape of past sums on top, big clock display, keypad at the bottom. */
+  :root {
+    --paper: #eef1f3;
+    --panel: #ffffff;
+    --ink: #17252f;
+    --muted: #5f6f7a;
+    --line: #d5dce1;
+    --accent: #0e6b74;
+    --accent-soft: #d8ecee;
+    --signal: #e0861a;
+    --error: #b3261e;
+    --font-num: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --font-body: "Noto Sans TC", "PingFang TC", "Heiti TC", system-ui, sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #11181d;
+      --panel: #1a242b;
+      --ink: #e6edf1;
+      --muted: #93a3ad;
+      --line: #2c3a43;
+      --accent: #5cc3cc;
+      --accent-soft: #1d3a3e;
+      --signal: #f0a040;
+      --error: #ff8a80;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #11181d;
+    --panel: #1a242b;
+    --ink: #e6edf1;
+    --muted: #93a3ad;
+    --line: #2c3a43;
+    --accent: #5cc3cc;
+    --accent-soft: #1d3a3e;
+    --signal: #f0a040;
+    --error: #ff8a80;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    display: flex;
+    justify-content: center;
+  }
+  .app {
+    width: 100%;
+    max-width: 440px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 16px 20px;
+  }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-wrap: balance;
+  }
+  .link-btn {
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--accent);
+    background: none;
+    border: none;
+    padding: 6px 4px;
+    cursor: pointer;
+  }
+  .link-btn:disabled { color: var(--muted); opacity: 0.5; cursor: default; }
+
+  /* Tape */
+  .tape {
+    flex: 1 1 auto;
+    min-height: 90px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 4px 2px;
+  }
+  .record { text-align: right; display: flex; flex-direction: column; gap: 2px; }
+  .record .expr { color: var(--muted); font-family: var(--font-num); font-size: 0.95rem; }
+  .record .step { color: var(--muted); font-family: var(--font-num); font-size: 0.8rem; opacity: 0.85; }
+  .record .result { font-family: var(--font-num); font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .help {
+    margin: auto 0 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+  .help b { color: var(--ink); font-weight: 500; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chip {
+    font-family: var(--font-num);
+    font-size: 0.8rem;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: none;
+    border-radius: 999px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+
+  /* Display */
+  .display {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 18px 12px;
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .display .expr {
+    min-height: 1.4em;
+    color: var(--muted);
+    font-family: var(--font-num);
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+  .display .main {
+    font-family: var(--font-num);
+    font-size: clamp(2.2rem, 11vw, 3.2rem);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .display .error { color: var(--error); font-size: 0.85rem; min-height: 1.2em; }
+
+  /* Keypad */
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .key {
+    font-family: var(--font-num);
+    font-size: 1.5rem;
+    height: 62px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform 80ms ease, background 120ms ease;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .key:active { transform: scale(0.96); }
+  .key:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+  .key.fn { background: transparent; color: var(--muted); }
+  .key.unit { font-family: var(--font-body); font-size: 1.25rem; font-weight: 500; background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .key.op { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 600; }
+  .key.eq { background: var(--signal); color: #fff; border-color: transparent; font-weight: 600; }
+  .key.wide { grid-column: span 2; }
+
+
+  /* PIN gate */
+  .gate {
+    position: fixed;
+    inset: 0;
+    background: var(--paper);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    padding: 24px 16px;
+    z-index: 10;
+  }
+  .gate[hidden] { display: none; }
+  .gate h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+  .gate p { margin: 0; color: var(--muted); font-size: 0.9rem; min-height: 1.3em; }
+  .gate p.bad { color: var(--error); }
+  .dots { display: flex; gap: 16px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); }
+  .dot.on { background: var(--ink); }
+  .gate .keys { width: 100%; max-width: 300px; grid-template-columns: repeat(3, 1fr); }
+  .shake { animation: shake 0.35s; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .key { transition: none; }
+    .key:active { transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="gate" id="gate" hidden>
+  <h2>輸入 PIN</h2>
+  <div class="dots" id="dots" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+  <p id="gate-msg">輸入一次之後，呢部機就唔使再輸入。</p>
+  <div class="keys" id="pin-keys" aria-label="PIN 鍵盤">
+    <button class="key" type="button" data-pin="1" id="pin-1">1</button>
+    <button class="key" type="button" data-pin="2" id="pin-2">2</button>
+    <button class="key" type="button" data-pin="3" id="pin-3">3</button>
+    <button class="key" type="button" data-pin="4" id="pin-4">4</button>
+    <button class="key" type="button" data-pin="5" id="pin-5">5</button>
+    <button class="key" type="button" data-pin="6" id="pin-6">6</button>
+    <button class="key" type="button" data-pin="7" id="pin-7">7</button>
+    <button class="key" type="button" data-pin="8" id="pin-8">8</button>
+    <button class="key" type="button" data-pin="9" id="pin-9">9</button>
+    <span></span>
+    <button class="key" type="button" data-pin="0" id="pin-0">0</button>
+    <button class="key fn" type="button" data-pin="back" id="pin-back" aria-label="刪除">⌫</button>
+  </div>
+</div>
+
+<main class="app">
+  <header>
+    <h1>時間計算機</h1>
+    <button class="link-btn" id="clear-history" type="button">清除紀錄</button>
+  </header>
+
+  <section class="tape" id="tape" aria-live="polite" aria-label="計算紀錄"></section>
+
+  <section class="display" aria-label="顯示">
+    <div class="expr" id="expr"></div>
+    <div class="main" id="main">0</div>
+    <div class="error" id="error" role="alert"></div>
+  </section>
+
+  <section class="keys" id="keys" aria-label="鍵盤">
+    <button class="key fn" type="button" data-key="clear" id="key-clear">C</button>
+    <button class="key fn" type="button" data-key="back" id="key-back" aria-label="刪除">⌫</button>
+    <button class="key unit" type="button" data-key="h" id="key-h">時</button>
+    <button class="key unit" type="button" data-key="m" id="key-m">分</button>
+
+    <button class="key" type="button" data-key="7" id="key-7">7</button>
+    <button class="key" type="button" data-key="8" id="key-8">8</button>
+    <button class="key" type="button" data-key="9" id="key-9">9</button>
+    <button class="key op" type="button" data-key="-" id="key-minus" aria-label="減">−</button>
+
+    <button class="key" type="button" data-key="4" id="key-4">4</button>
+    <button class="key" type="button" data-key="5" id="key-5">5</button>
+    <button class="key" type="button" data-key="6" id="key-6">6</button>
+    <button class="key op" type="button" data-key="+" id="key-plus" aria-label="加">+</button>
+
+    <button class="key" type="button" data-key="1" id="key-1">1</button>
+    <button class="key" type="button" data-key="2" id="key-2">2</button>
+    <button class="key" type="button" data-key="3" id="key-3">3</button>
+    <button class="key eq" type="button" data-key="=" id="key-eq" aria-label="等於">=</button>
+
+    <button class="key wide" type="button" data-key="0" id="key-0">0</button>
+    <button class="key" type="button" data-key="00" id="key-00">00</button>
+    <button class="key fn" type="button" data-key="copy" id="key-copy" aria-label="複製結果">複製</button>
+  </section>
+</main>
+
+<script>
+/* ---------- Time arithmetic (same rules as CalculatorKit's time mode) ---------- */
+const DAY = 24 * 60;
+
+// Value: {kind: "clock", min} = minutes since 00:00 of the first day (may pass 24 h or go below 0)
+//        {kind: "dur",   min} = a duration in minutes (may be negative)
+function parseEntry(text) {
+  if (text.includes("h") || text.includes("m")) {
+    let rest = text, minutes = 0;
+    const h = rest.indexOf("h");
+    if (h >= 0) {
+      const hours = parseInt(rest.slice(0, h), 10);
+      if (Number.isNaN(hours)) return null;
+      minutes += hours * 60;
+      rest = rest.slice(h + 1);
+    }
+    if (rest.endsWith("m")) rest = rest.slice(0, -1);
+    if (rest.length) {
+      const m = parseInt(rest, 10);
+      if (Number.isNaN(m)) return null;
+      minutes += m;
+    }
+    return { kind: "dur", min: minutes };
+  }
+  if (!/^\d+$/.test(text)) return null;
+  const n = parseInt(text, 10);
+  if (text.length >= 3) {
+    const hh = Math.floor(n / 100), mm = n % 100;
+    if (text.length > 4 || hh >= 24 || mm >= 60) return null;
+    return { kind: "clock", min: hh * 60 + mm };
+  }
+  return { kind: "dur", min: n };
+}
+
+function fmt(v) {
+  if (v.kind === "clock") {
+    const day = Math.floor(v.min / DAY);
+    const inDay = v.min - day * DAY;
+    const clock = String(Math.floor(inDay / 60)).padStart(2, "0") + ":" + String(inDay % 60).padStart(2, "0");
+    if (day === 0) return clock;
+    if (day === 1) return clock + "（翌日）";
+    if (day === -1) return clock + "（前一日）";
+    return clock + (day > 0 ? `（${day} 日後）` : `（${-day} 日前）`);
+  }
+  const sign = v.min < 0 ? "−" : "";
+  const a = Math.abs(v.min), h = Math.floor(a / 60), m = a % 60;
+  if (h && m) return `${sign}${h}小時${m}分鐘`;
+  if (h) return `${sign}${h}小時`;
+  return `${sign}${m}分鐘`;
+}
+
+function combine(a, op, b) {
+  if (op === "+") {
+    if (a.kind === "clock" && b.kind === "dur") return [{ kind: "clock", min: a.min + b.min }];
+    if (a.kind === "dur" && b.kind === "clock") return [{ kind: "clock", min: b.min + a.min }];
+    if (a.kind === "dur" && b.kind === "dur") return [{ kind: "dur", min: a.min + b.min }];
+    throw new Error("兩個時間不能相加。請加一段時長（用「時」「分」鍵）。");
+  }
+  if (a.kind === "clock" && b.kind === "dur") return [{ kind: "clock", min: a.min - b.min }];
+  if (a.kind === "clock" && b.kind === "clock") {
+    let d = a.min - b.min, note = null;
+    if (d < 0) { d += DAY; note = "跨過午夜"; }
+    return [{ kind: "dur", min: d }, note];
+  }
+  if (a.kind === "dur" && b.kind === "dur") return [{ kind: "dur", min: a.min - b.min }];
+  throw new Error("時長不能減去一個時間。");
+}
+
+function evaluate(values, ops) {
+  let total = values[0];
+  const steps = [];
+  ops.forEach((op, i) => {
+    const next = values[i + 1];
+    const [res, note] = combine(total, op, next);
+    steps.push(`${fmt(total)} ${op === "+" ? "+" : "−"} ${fmt(next)} = ${fmt(res)}${note ? `（${note}）` : ""}`);
+    total = res;
+  });
+  return { result: total, steps };
+}
+
+/* ---------- State ---------- */
+const state = {
+  elements: [],   // {v} or {op}
+  entry: "",
+  last: null,     // last result value
+  showingResult: false,
+  error: "",
+  history: [],
+};
+try {
+  const saved = JSON.parse(localStorage.getItem("timecalc.history") || "[]");
+  if (Array.isArray(saved)) state.history = saved.slice(-50);
+} catch (e) { /* storage unavailable: start empty */ }
+
+function saveHistory() {
+  try { localStorage.setItem("timecalc.history", JSON.stringify(state.history.slice(-50))); } catch (e) {}
+}
+
+const entryText = () => state.entry.replace("h", "時").replace("m", "分");
+
+function commitEntry() {
+  const v = parseEntry(state.entry);
+  if (!v) {
+    state.error = "時間格式不正確。時間請輸入 HHMM（例如 0830），時長請用「時」「分」鍵。";
+    return null;
+  }
+  state.entry = "";
+  return v;
+}
+
+function startFresh() {
+  if (state.showingResult) { state.showingResult = false; state.last = null; }
+}
+
+function press(key) {
+  state.error = "";
+  if (/^\d+$/.test(key)) {
+    startFresh();
+    if (state.entry.endsWith("m")) return;
+    if (state.entry.replace(/\D/g, "").length + key.length > 6) return;
+    state.entry += key;
+  } else if (key === "h" || key === "m") {
+    startFresh();
+    const lastCh = state.entry.slice(-1);
+    if (!/\d/.test(lastCh)) return;
+    if (key === "h" && (state.entry.includes("h") || state.entry.includes("m"))) return;
+    if (key === "m" && state.entry.includes("m")) return;
+    state.entry += key;
+  } else if (key === "+" || key === "-") {
+    if (state.showingResult && state.last) {
+      state.elements = [{ v: state.last }];
+      state.showingResult = false; state.last = null;
+    }
+    if (state.entry) {
+      const v = commitEntry();
+      if (!v) return render();
+      state.elements.push({ v });
+    } else if (state.elements.length && state.elements.at(-1).op) {
+      state.elements.pop();
+    } else if (!state.elements.length) {
+      return render();
+    }
+    state.elements.push({ op: key });
+  } else if (key === "=") {
+    if (state.entry) {
+      const v = commitEntry();
+      if (!v) return render();
+      state.elements.push({ v });
+    }
+    if (state.elements.length && state.elements.at(-1).op) state.elements.pop();
+    const values = state.elements.filter(e => e.v).map(e => e.v);
+    const ops = state.elements.filter(e => e.op).map(e => e.op);
+    if (!ops.length) return render();
+    const expression = expressionText();
+    try {
+      const { result, steps } = evaluate(values, ops);
+      const showSteps = steps.length > 1 || steps.some(s => s.includes("跨過午夜"));
+      state.history.push({ expression, steps: showSteps ? steps : [], result: fmt(result) });
+      saveHistory();
+      state.elements = [];
+      state.last = result;
+      state.showingResult = true;
+    } catch (err) {
+      state.error = err.message;
+      if (state.elements.length && state.elements.at(-1).v) state.elements.pop();
+    }
+  } else if (key === "clear") {
+    Object.assign(state, { elements: [], entry: "", last: null, showingResult: false });
+  } else if (key === "back") {
+    if (state.entry) state.entry = state.entry.slice(0, -1);
+    else if (state.showingResult) { state.showingResult = false; state.last = null; }
+    else if (state.elements.length && state.elements.at(-1).op) state.elements.pop();
+  } else if (key === "copy") {
+    copyResult();
+    return;
+  }
+  render();
+}
+
+function expressionText() {
+  const parts = state.elements.map(e => e.v ? fmt(e.v) : (e.op === "+" ? "+" : "−"));
+  if (state.entry) parts.push(entryText());
+  return parts.join(" ");
+}
+
+function displayText() {
+  if (state.entry) return entryText();
+  if (state.showingResult && state.last) return fmt(state.last);
+  const lastEl = state.elements.at(-1);
+  if (lastEl && lastEl.v) return fmt(lastEl.v);
+  return "0";
+}
+
+async function copyResult() {
+  const text = displayText();
+  const btn = document.getElementById("key-copy");
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = "已複製";
+  } catch (e) {
+    btn.textContent = "複製唔到";
+  }
+  setTimeout(() => { btn.textContent = "複製"; }, 1200);
+}
+
+/* ---------- Rendering ---------- */
+const $ = id => document.getElementById(id);
+
+function renderTape() {
+  const tape = $("tape");
+  tape.replaceChildren();
+  if (!state.history.length) {
+    const help = document.createElement("div");
+    help.className = "help";
+    help.innerHTML =
+      "<b>點樣輸入</b><br>" +
+      "時間：打 3 至 4 個數字，例如 0830 = 08:30<br>" +
+      "時長：數字 +「時」/「分」，例如 1 時 20 分<br>" +
+      "淨係 1 至 2 個數字 = 分鐘，例如 45";
+    const ex = document.createElement("div");
+    ex.className = "examples";
+    [["0830 + 1時20分", ["0","8","3","0","+","1","h","2","0","m","="]],
+     ["0950 − 0830", ["0","9","5","0","-","0","8","3","0","="]],
+     ["2330 + 45", ["2","3","3","0","+","4","5","="]]].forEach(([label, keys]) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip";
+      chip.textContent = "試吓 " + label;
+      chip.addEventListener("click", () => { press("clear"); keys.forEach(press); });
+      ex.appendChild(chip);
+    });
+    help.appendChild(ex);
+    tape.appendChild(help);
+    return;
+  }
+  state.history.forEach(r => {
+    const div = document.createElement("div");
+    div.className = "record";
+    const e = document.createElement("div"); e.className = "expr"; e.textContent = r.expression; div.appendChild(e);
+    r.steps.forEach((s, i) => {
+      const st = document.createElement("div"); st.className = "step"; st.textContent = `${i + 1}. ${s}`; div.appendChild(st);
+    });
+    const res = document.createElement("div"); res.className = "result"; res.textContent = "= " + r.result; div.appendChild(res);
+    tape.appendChild(div);
+  });
+  tape.scrollTop = tape.scrollHeight;
+}
+
+let lastHistoryLength = -1;
+function render() {
+  $("expr").textContent = expressionText();
+  $("main").textContent = displayText();
+  $("error").textContent = state.error;
+  $("clear-history").disabled = state.history.length === 0;
+  if (state.history.length !== lastHistoryLength) {
+    lastHistoryLength = state.history.length;
+    renderTape();
+  }
+}
+
+$("keys").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-key]");
+  if (btn) press(btn.dataset.key);
+});
+$("clear-history").addEventListener("click", () => {
+  state.history = [];
+  saveHistory();
+  render();
+});
+
+// Keyboard: digits, h / m (or 時 / 分 via the keys), + − = Enter, Backspace, Escape.
+document.addEventListener("keydown", e => {
+  const map = { "Enter": "=", "=": "=", "+": "+", "-": "-", "Backspace": "back", "Escape": "clear", "h": "h", "H": "h", "m": "m", "M": "m" };
+  if (/^\d$/.test(e.key)) { press(e.key); e.preventDefault(); }
+  else if (map[e.key]) { press(map[e.key]); e.preventDefault(); }
+});
+
+
+/* ---------- PIN gate: asked once per device, then remembered ---------- */
+(function () {
+  const PIN = "111";
+  const KEY = "timecalc.pinOK";
+  const gate = document.getElementById("gate");
+  let remembered = false;
+  try { remembered = localStorage.getItem(KEY) === "1"; } catch (e) {}
+  if (remembered) return;
+
+  gate.hidden = false;
+  let typed = "";
+  const dots = [...document.querySelectorAll("#dots .dot")];
+  const msg = document.getElementById("gate-msg");
+  const draw = () => dots.forEach((d, i) => d.classList.toggle("on", i < typed.length));
+
+  function pinPress(k) {
+    if (k === "back") { typed = typed.slice(0, -1); draw(); return; }
+    if (typed.length >= PIN.length) return;
+    typed += k;
+    draw();
+    if (typed.length < PIN.length) return;
+    if (typed === PIN) {
+      try { localStorage.setItem(KEY, "1"); } catch (e) {}
+      gate.hidden = true;
+    } else {
+      msg.textContent = "PIN 唔啱，請再試。";
+      msg.classList.add("bad");
+      const box = document.getElementById("dots");
+      box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+      setTimeout(() => { typed = ""; draw(); }, 350);
+    }
+  }
+  document.getElementById("pin-keys").addEventListener("click", e => {
+    const b = e.target.closest("button[data-pin]");
+    if (b) pinPress(b.dataset.pin);
+  });
+  document.addEventListener("keydown", e => {
+    if (gate.hidden) return;
+    if (/^\d$/.test(e.key)) pinPress(e.key);
+    else if (e.key === "Backspace") pinPress("back");
+    e.stopImmediatePropagation();
+    e.preventDefault();
+  }, true);
+})();
+
+render();
+
+// Exposed for a quick self-check in the console.
+window.__timecalc = { parseEntry, evaluate, fmt };
+</script>
+</body>
+</html>
