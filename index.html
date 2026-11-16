@@ -213,8 +213,8 @@
   .gate h2 { margin: 0; font-size: 1.1rem; font-weight: 600; }
   .gate p { margin: 0; color: var(--muted); font-size: 0.85rem; min-height: 1.2em; text-align: center; }
   .gate p.bad { color: var(--bad); }
-  .dots { display: flex; gap: 16px; }
-  .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; }
+  .dots { display: flex; gap: 11px; }
+  .dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid #fff; }
   .dot.on { background: #fff; }
   .gate .keys { width: 100%; max-width: 280px; grid-template-columns: repeat(3, 1fr); }
   .shake { animation: shake .35s; }
@@ -227,7 +227,7 @@
 <!-- PIN gate -->
 <div class="gate" id="gate" hidden>
   <h2>輸入 PIN</h2>
-  <div class="dots" id="dots" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+  <div class="dots" id="dots" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
   <p id="gate-msg">輸入一次之後，呢部機就唔使再輸入。</p>
   <div class="keys" id="pin-keys">
     <button class="key" type="button" data-pin="1">1</button>
@@ -576,6 +576,7 @@ function renderOT() {
 
   // settings panel
   body.appendChild(settingsPanel());
+  body.appendChild(pinPanel());
   renderCycleList(body);
 }
 function cell(min) { if (!min) return `<td style="color:var(--faint)">–</td>`; return `<td class="${min > 0 ? "pos" : "neg"}">${hmSigned(min)}</td>`; }
@@ -609,6 +610,20 @@ function settingsPanel() {
     ot.hoursPerDay = Math.max(1, parseFloat($("set-hpd").value) || 8);
     ot.anchor = $("set-anchor").value || ot.anchor;
     saveOT(); viewCycle = null; renderOT();
+  };
+  return d;
+}
+function pinPanel() {
+  const d = document.createElement("details"); d.className = "panel";
+  const on = pinIsEnabled();
+  d.innerHTML = `<summary>PIN 鎖（開程式要密碼）</summary>
+    <div class="toggle-row"><input type="checkbox" id="pin-toggle" ${on ? "checked" : ""}><label for="pin-toggle">開啟 PIN 鎖</label></div>
+    <div class="help hint">密碼：<b>24624046</b>。開啟後，下次開程式要輸入密碼；同一部機入一次就得。暫時唔需要可以熄咗佢。密碼寫喺網頁原始碼，只係擋普通人，唔係真保安。</div>`;
+  d.querySelector("#pin-toggle").onchange = ev => {
+    try {
+      if (ev.target.checked) { localStorage.setItem(PIN_ENABLED, "1"); localStorage.removeItem(PIN_KEY); }
+      else { localStorage.removeItem(PIN_ENABLED); localStorage.removeItem(PIN_KEY); }
+    } catch (e) {}
   };
   return d;
 }
@@ -738,19 +753,22 @@ window.addEventListener("hashchange", route);
 $("go-ot").onclick = () => { location.hash = "ot"; };
 $("ot-back").onclick = () => { location.hash = ""; };
 
+const PIN_CODE = "24624046", PIN_KEY = "timecalc.pinOK", PIN_ENABLED = "timecalc.pinEnabled";
+function pinIsEnabled() { try { return localStorage.getItem(PIN_ENABLED) === "1"; } catch (e) { return false; } }
 (function pinGate() {
-  const PIN = "111", KEY = "timecalc.pinOK";
-  let ok = false; try { ok = localStorage.getItem(KEY) === "1"; } catch (e) {}
+  if (!pinIsEnabled()) { start(); return; }
+  let ok = false; try { ok = localStorage.getItem(PIN_KEY) === "1"; } catch (e) {}
   if (ok) { start(); return; }
+  const N = PIN_CODE.length;
   const gate = $("gate"); gate.hidden = false;
   let typed = ""; const dots = [...document.querySelectorAll("#dots .dot")], msg = $("gate-msg");
   const draw = () => dots.forEach((d, i) => d.classList.toggle("on", i < typed.length));
   function pin(k) {
     if (k === "back") { typed = typed.slice(0, -1); return draw(); }
-    if (typed.length >= 3) return; typed += k; draw();
-    if (typed.length < 3) return;
-    if (typed === PIN) { try { localStorage.setItem(KEY, "1"); } catch (e) {} gate.hidden = true; start(); }
-    else { msg.textContent = "PIN 唔啱，再試。"; msg.classList.add("bad"); const b = $("dots"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); setTimeout(() => { typed = ""; draw(); }, 350); }
+    if (typed.length >= N) return; typed += k; draw();
+    if (typed.length < N) return;
+    if (typed === PIN_CODE) { try { localStorage.setItem(PIN_KEY, "1"); } catch (e) {} gate.hidden = true; start(); }
+    else { msg.textContent = "密碼唔啱，再試。"; msg.classList.add("bad"); const b = $("dots"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); setTimeout(() => { typed = ""; draw(); }, 350); }
   }
   $("pin-keys").addEventListener("click", e => { const b = e.target.closest("button[data-pin]"); if (b) pin(b.dataset.pin); });
 })();
