@@ -2,330 +2,341 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <title>時間計算機</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  /* Layout idea: one-column "station clock" tool — tape of past sums on top, big clock display, keypad at the bottom. */
   :root {
-    --paper: #eef1f3;
-    --panel: #ffffff;
-    --ink: #17252f;
-    --muted: #5f6f7a;
-    --line: #d5dce1;
-    --accent: #0e6b74;
-    --accent-soft: #d8ecee;
-    --signal: #e0861a;
-    --error: #b3261e;
-    --font-num: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-    --font-body: "Noto Sans TC", "PingFang TC", "Heiti TC", system-ui, sans-serif;
-    color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --paper: #11181d;
-      --panel: #1a242b;
-      --ink: #e6edf1;
-      --muted: #93a3ad;
-      --line: #2c3a43;
-      --accent: #5cc3cc;
-      --accent-soft: #1d3a3e;
-      --signal: #f0a040;
-      --error: #ff8a80;
-      color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --paper: #11181d;
-    --panel: #1a242b;
-    --ink: #e6edf1;
-    --muted: #93a3ad;
-    --line: #2c3a43;
-    --accent: #5cc3cc;
-    --accent-soft: #1d3a3e;
-    --signal: #f0a040;
-    --error: #ff8a80;
+    --bg: #000000;
+    --display: #000000;
+    --key-fn: #a5a5a5;
+    --key-fn-text: #000000;
+    --key-op: #ff9f0a;
+    --key-op-text: #ffffff;
+    --key-num: #333333;
+    --key-num-text: #ffffff;
+    --text: #ffffff;
+    --muted: #8a8a8e;
+    --faint: #5a5a5e;
+    --accent: #ff9f0a;
+    --card: #1c1c1e;
+    --card2: #2c2c2e;
+    --line: #38383a;
+    --good: #30d158;
+    --bad: #ff453a;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans TC", "PingFang TC", system-ui, sans-serif;
     color-scheme: dark;
   }
-
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; margin: 0; }
   body {
-    background: var(--paper);
-    color: var(--ink);
-    font-family: var(--font-body);
-    display: flex;
-    justify-content: center;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    overflow: hidden;
   }
-  .app {
-    width: 100%;
-    max-width: 440px;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px 16px 20px;
-  }
+  .view { display: none; height: 100%; }
+  .view.active { display: flex; flex-direction: column; }
 
-  header {
+  /* ---------------- Calculator (iOS style) ---------------- */
+  #calc {
+    max-width: 440px;
+    margin: 0 auto;
+    width: 100%;
+    padding: max(env(safe-area-inset-top), 8px) 14px calc(env(safe-area-inset-bottom) + 14px);
+  }
+  .topbar {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    min-height: 44px;
+    gap: 10px;
   }
-  h1 {
-    margin: 0;
-    font-size: 1.25rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    text-wrap: balance;
-  }
-  .link-btn {
+  .topbar .title { font-size: 1.05rem; font-weight: 600; color: var(--text); }
+  .pill-btn {
     font: inherit;
-    font-size: 0.85rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #000;
+    background: var(--accent);
+    border: none;
+    border-radius: 999px;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  .ghost-btn {
+    font: inherit;
+    font-size: 0.95rem;
     color: var(--accent);
     background: none;
     border: none;
-    padding: 6px 4px;
+    padding: 8px 4px;
     cursor: pointer;
   }
-  .link-btn:disabled { color: var(--muted); opacity: 0.5; cursor: default; }
 
-  /* Tape */
   .tape {
     flex: 1 1 auto;
-    min-height: 90px;
+    min-height: 40px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    padding: 4px 2px;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 6px 6px 2px;
   }
-  .record { text-align: right; display: flex; flex-direction: column; gap: 2px; }
-  .record .expr { color: var(--muted); font-family: var(--font-num); font-size: 0.95rem; }
-  .record .step { color: var(--muted); font-family: var(--font-num); font-size: 0.8rem; opacity: 0.85; }
-  .record .result { font-family: var(--font-num); font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .help {
-    margin: auto 0 0;
-    color: var(--muted);
-    font-size: 0.85rem;
-    line-height: 1.6;
+  .record { text-align: right; display: flex; flex-direction: column; gap: 1px; }
+  .record .expr { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  .record .step { color: var(--faint); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+  .record .res { color: var(--text); font-size: 1.1rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .hint { color: var(--muted); font-size: 0.85rem; line-height: 1.6; text-align: left; }
+  .hint b { color: #fff; font-weight: 600; }
+
+  .display {
+    padding: 6px 10px 10px;
+    text-align: right;
   }
-  .help b { color: var(--ink); font-weight: 500; }
-  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .chip {
-    font-family: var(--font-num);
-    font-size: 0.8rem;
-    color: var(--accent);
-    background: var(--accent-soft);
+  .display .expr { color: var(--muted); min-height: 1.3em; font-size: 1rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .display .main { font-size: clamp(2.6rem, 15vw, 4rem); font-weight: 300; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .display .err { color: var(--bad); font-size: 0.82rem; min-height: 1.1em; }
+
+  .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; }
+  .key {
     border: none;
     border-radius: 999px;
-    padding: 6px 12px;
+    aspect-ratio: 1 / 1;
+    font-size: clamp(1.5rem, 7vw, 2rem);
+    font-weight: 400;
+    color: var(--key-num-text);
+    background: var(--key-num);
     cursor: pointer;
-  }
-
-  /* Display */
-  .display {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 14px 18px 12px;
-    text-align: right;
     display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .display .expr {
-    min-height: 1.4em;
-    color: var(--muted);
-    font-family: var(--font-num);
-    font-size: 1rem;
-    overflow-wrap: anywhere;
-  }
-  .display .main {
-    font-family: var(--font-num);
-    font-size: clamp(2.2rem, 11vw, 3.2rem);
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
-  }
-  .display .error { color: var(--error); font-size: 0.85rem; min-height: 1.2em; }
-
-  /* Keypad */
-  .keys {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-  }
-  .key {
-    font-family: var(--font-num);
-    font-size: 1.5rem;
-    height: 62px;
-    border-radius: 16px;
-    border: 1px solid var(--line);
-    background: var(--panel);
-    color: var(--ink);
-    cursor: pointer;
-    transition: transform 80ms ease, background 120ms ease;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
-  }
-  .key:active { transform: scale(0.96); }
-  .key:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
-  .key.fn { background: transparent; color: var(--muted); }
-  .key.unit { font-family: var(--font-body); font-size: 1.25rem; font-weight: 500; background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-  .key.op { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 600; }
-  .key.eq { background: var(--signal); color: #fff; border-color: transparent; font-weight: 600; }
-  .key.wide { grid-column: span 2; }
-
-
-  /* PIN gate */
-  .gate {
-    position: fixed;
-    inset: 0;
-    background: var(--paper);
-    display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 22px;
-    padding: 24px 16px;
-    z-index: 10;
+    transition: filter .12s;
+    user-select: none;
   }
-  .gate[hidden] { display: none; }
-  .gate h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
-  .gate p { margin: 0; color: var(--muted); font-size: 0.9rem; min-height: 1.3em; }
-  .gate p.bad { color: var(--error); }
-  .dots { display: flex; gap: 16px; }
-  .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); }
-  .dot.on { background: var(--ink); }
-  .gate .keys { width: 100%; max-width: 300px; grid-template-columns: repeat(3, 1fr); }
-  .shake { animation: shake 0.35s; }
-  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-  @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+  .key:active { filter: brightness(1.4); }
+  .key.fn { background: var(--key-fn); color: var(--key-fn-text); font-weight: 500; }
+  .key.op { background: var(--key-op); color: var(--key-op-text); font-weight: 500; }
+  .key.unit { font-size: clamp(1.1rem, 5vw, 1.4rem); }
+  .key.wide { aspect-ratio: auto; grid-column: span 2; border-radius: 999px; justify-content: flex-start; padding-left: 10%; }
 
-  @media (prefers-reduced-motion: reduce) {
-    .key { transition: none; }
-    .key:active { transform: none; }
+  /* ---------------- Overtime tracker ---------------- */
+  #ot { max-width: 680px; margin: 0 auto; width: 100%; }
+  .ot-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: max(env(safe-area-inset-top), 8px) 14px 8px;
+    border-bottom: 1px solid var(--line);
   }
+  .ot-head .title { font-size: 1.1rem; font-weight: 700; }
+  .ot-head .actions { display: flex; gap: 2px; }
+  .icon-btn { font: inherit; font-size: 1.2rem; background: none; border: none; color: var(--accent); padding: 8px; cursor: pointer; border-radius: 10px; }
+  .ot-body { flex: 1 1 auto; overflow-y: auto; padding: 12px 14px calc(env(safe-area-inset-bottom) + 90px); }
+
+  .cycle-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .cycle-nav select { flex: 1; font: inherit; font-size: 0.95rem; color: var(--text); background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .nav-arrow { font-size: 1.2rem; background: var(--card2); border: 1px solid var(--line); color: var(--text); border-radius: 12px; width: 44px; height: 44px; cursor: pointer; }
+  .nav-arrow:disabled { opacity: .35; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+  .card h3 { margin: 0 0 8px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+  .card .big { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .card .flow { margin-top: 6px; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.5; }
+  .card.acc { border-color: #2d5a53; }
+  .card.paid { border-color: #6b5325; }
+  .card.train { border-color: #3a4a7a; }
+  .card.leave { border-color: #5a2d4a; }
+  .pos { color: var(--good); }
+  .neg { color: var(--bad); }
+
+  .section-title { font-size: 0.95rem; font-weight: 700; margin: 18px 2px 8px; display: flex; justify-content: space-between; align-items: center; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+  th, td { padding: 9px 10px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 0.78rem; position: sticky; top: 0; background: var(--card); }
+  td.date, th.date { text-align: left; }
+  tr:last-child td { border-bottom: none; }
+  tr.entry { cursor: pointer; }
+  tr.entry:active { background: var(--card2); }
+  .empty { color: var(--muted); text-align: center; padding: 18px; font-size: 0.9rem; }
+  .note-cell { color: var(--muted); max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+
+  .fab {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(env(safe-area-inset-bottom) + 18px);
+    background: var(--accent); color: #000; font: inherit; font-weight: 700; font-size: 1rem;
+    border: none; border-radius: 999px; padding: 14px 26px; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,.5); z-index: 5;
+  }
+
+  details.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px; margin-top: 14px; }
+  details.panel summary { cursor: pointer; font-weight: 600; padding: 10px 0; list-style: none; }
+  details.panel summary::-webkit-details-marker { display: none; }
+  details.panel summary::before { content: "▸ "; color: var(--muted); }
+  details.panel[open] summary::before { content: "▾ "; }
+  .field { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .field:first-of-type { border-top: none; }
+  .field label { font-size: 0.9rem; color: var(--muted); }
+  .field input, .field select { font: inherit; font-size: 0.95rem; color: var(--text); background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; width: 46%; text-align: right; }
+  .panel .help { padding: 8px 0 12px; }
+
+  /* Modal (entry form) */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: flex-end; justify-content: center; z-index: 20; }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: #1c1c1e; width: 100%; max-width: 680px;
+    border-radius: 20px 20px 0 0; padding: 18px 18px calc(env(safe-area-inset-bottom) + 18px);
+    max-height: 92%; overflow-y: auto;
+  }
+  .modal h2 { margin: 0 0 4px; font-size: 1.1rem; }
+  .modal .sub { color: var(--muted); font-size: 0.82rem; margin-bottom: 12px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .inp { display: flex; flex-direction: column; gap: 4px; }
+  .inp span { font-size: 0.75rem; color: var(--muted); }
+  .inp input, .modal input, .modal select { font: inherit; font-size: 1rem; color: var(--text); background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center; }
+  .modal .full { width: 100%; margin-bottom: 8px; }
+  .toggle-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; }
+  .toggle-row input { width: auto; }
+  .seg { display: flex; gap: 6px; margin-bottom: 8px; }
+  .seg button { flex: 1; font: inherit; padding: 9px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--text); cursor: pointer; }
+  .seg button.on { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 12px; }
+  .modal-actions button { flex: 1; font: inherit; font-size: 1rem; font-weight: 600; padding: 13px; border-radius: 12px; border: none; cursor: pointer; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-secondary { background: var(--card2); color: var(--text); }
+  .btn-danger { background: none; color: var(--bad); border: 1px solid var(--bad) !important; }
+  .hidden { display: none !important; }
+
+  /* PIN gate */
+  .gate { position: fixed; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; z-index: 50; }
+  .gate[hidden] { display: none; }
+  .gate h2 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+  .gate p { margin: 0; color: var(--muted); font-size: 0.85rem; min-height: 1.2em; text-align: center; }
+  .gate p.bad { color: var(--bad); }
+  .dots { display: flex; gap: 16px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; }
+  .dot.on { background: #fff; }
+  .gate .keys { width: 100%; max-width: 280px; grid-template-columns: repeat(3, 1fr); }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  @media (prefers-reduced-motion: reduce) { .shake, .key { animation: none; transition: none; } }
 </style>
 </head>
 <body>
+
+<!-- PIN gate -->
 <div class="gate" id="gate" hidden>
   <h2>輸入 PIN</h2>
   <div class="dots" id="dots" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
   <p id="gate-msg">輸入一次之後，呢部機就唔使再輸入。</p>
-  <div class="keys" id="pin-keys" aria-label="PIN 鍵盤">
-    <button class="key" type="button" data-pin="1" id="pin-1">1</button>
-    <button class="key" type="button" data-pin="2" id="pin-2">2</button>
-    <button class="key" type="button" data-pin="3" id="pin-3">3</button>
-    <button class="key" type="button" data-pin="4" id="pin-4">4</button>
-    <button class="key" type="button" data-pin="5" id="pin-5">5</button>
-    <button class="key" type="button" data-pin="6" id="pin-6">6</button>
-    <button class="key" type="button" data-pin="7" id="pin-7">7</button>
-    <button class="key" type="button" data-pin="8" id="pin-8">8</button>
-    <button class="key" type="button" data-pin="9" id="pin-9">9</button>
+  <div class="keys" id="pin-keys">
+    <button class="key" type="button" data-pin="1">1</button>
+    <button class="key" type="button" data-pin="2">2</button>
+    <button class="key" type="button" data-pin="3">3</button>
+    <button class="key" type="button" data-pin="4">4</button>
+    <button class="key" type="button" data-pin="5">5</button>
+    <button class="key" type="button" data-pin="6">6</button>
+    <button class="key" type="button" data-pin="7">7</button>
+    <button class="key" type="button" data-pin="8">8</button>
+    <button class="key" type="button" data-pin="9">9</button>
     <span></span>
-    <button class="key" type="button" data-pin="0" id="pin-0">0</button>
-    <button class="key fn" type="button" data-pin="back" id="pin-back" aria-label="刪除">⌫</button>
+    <button class="key" type="button" data-pin="0">0</button>
+    <button class="key fn" type="button" data-pin="back">⌫</button>
   </div>
 </div>
 
-<main class="app">
-  <header>
-    <h1>時間計算機</h1>
-    <button class="link-btn" id="clear-history" type="button">清除紀錄</button>
-  </header>
+<!-- Calculator view -->
+<section class="view" id="view-calc">
+  <div id="calc">
+    <div class="topbar">
+      <span class="title">時間計算機</span>
+      <button class="pill-btn" id="go-ot">超時記錄</button>
+    </div>
+    <div class="tape" id="tape" aria-live="polite"></div>
+    <div class="display">
+      <div class="expr" id="expr"></div>
+      <div class="main" id="main">0</div>
+      <div class="err" id="error" role="alert"></div>
+    </div>
+    <div class="keys" id="keys">
+      <button class="key fn" data-key="clear">C</button>
+      <button class="key fn" data-key="back">⌫</button>
+      <button class="key op unit" data-key="h">時</button>
+      <button class="key op unit" data-key="m">分</button>
+      <button class="key" data-key="7">7</button>
+      <button class="key" data-key="8">8</button>
+      <button class="key" data-key="9">9</button>
+      <button class="key op" data-key="-">−</button>
+      <button class="key" data-key="4">4</button>
+      <button class="key" data-key="5">5</button>
+      <button class="key" data-key="6">6</button>
+      <button class="key op" data-key="+">+</button>
+      <button class="key" data-key="1">1</button>
+      <button class="key" data-key="2">2</button>
+      <button class="key" data-key="3">3</button>
+      <button class="key op" data-key="=">=</button>
+      <button class="key wide" data-key="0">0</button>
+      <button class="key" data-key="00">00</button>
+      <button class="key fn" data-key="copy">複製</button>
+    </div>
+  </div>
+</section>
 
-  <section class="tape" id="tape" aria-live="polite" aria-label="計算紀錄"></section>
+<!-- Overtime tracker view -->
+<section class="view" id="view-ot">
+  <div id="ot">
+    <div class="ot-head">
+      <button class="ghost-btn" id="ot-back">‹ 計算機</button>
+      <span class="title">超時記錄</span>
+      <div class="actions">
+        <button class="icon-btn" id="ot-export" title="匯出檔案">⤓</button>
+        <button class="icon-btn" id="ot-import" title="匯入檔案">⤒</button>
+      </div>
+    </div>
+    <div class="ot-body" id="ot-body"></div>
+    <button class="fab" id="ot-add">＋ 加入一日</button>
+    <input type="file" id="file-input" accept="application/json,.json" class="hidden">
+  </div>
+</section>
 
-  <section class="display" aria-label="顯示">
-    <div class="expr" id="expr"></div>
-    <div class="main" id="main">0</div>
-    <div class="error" id="error" role="alert"></div>
-  </section>
-
-  <section class="keys" id="keys" aria-label="鍵盤">
-    <button class="key fn" type="button" data-key="clear" id="key-clear">C</button>
-    <button class="key fn" type="button" data-key="back" id="key-back" aria-label="刪除">⌫</button>
-    <button class="key unit" type="button" data-key="h" id="key-h">時</button>
-    <button class="key unit" type="button" data-key="m" id="key-m">分</button>
-
-    <button class="key" type="button" data-key="7" id="key-7">7</button>
-    <button class="key" type="button" data-key="8" id="key-8">8</button>
-    <button class="key" type="button" data-key="9" id="key-9">9</button>
-    <button class="key op" type="button" data-key="-" id="key-minus" aria-label="減">−</button>
-
-    <button class="key" type="button" data-key="4" id="key-4">4</button>
-    <button class="key" type="button" data-key="5" id="key-5">5</button>
-    <button class="key" type="button" data-key="6" id="key-6">6</button>
-    <button class="key op" type="button" data-key="+" id="key-plus" aria-label="加">+</button>
-
-    <button class="key" type="button" data-key="1" id="key-1">1</button>
-    <button class="key" type="button" data-key="2" id="key-2">2</button>
-    <button class="key" type="button" data-key="3" id="key-3">3</button>
-    <button class="key eq" type="button" data-key="=" id="key-eq" aria-label="等於">=</button>
-
-    <button class="key wide" type="button" data-key="0" id="key-0">0</button>
-    <button class="key" type="button" data-key="00" id="key-00">00</button>
-    <button class="key fn" type="button" data-key="copy" id="key-copy" aria-label="複製結果">複製</button>
-  </section>
-</main>
+<!-- Entry modal -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal" id="modal"></div>
+</div>
 
 <script>
-/* ---------- Time arithmetic (same rules as CalculatorKit's time mode) ---------- */
+/* ============================================================
+   Time arithmetic (time calculator)
+   ============================================================ */
 const DAY = 24 * 60;
-
-// Value: {kind: "clock", min} = minutes since 00:00 of the first day (may pass 24 h or go below 0)
-//        {kind: "dur",   min} = a duration in minutes (may be negative)
 function parseEntry(text) {
   if (text.includes("h") || text.includes("m")) {
     let rest = text, minutes = 0;
     const h = rest.indexOf("h");
-    if (h >= 0) {
-      const hours = parseInt(rest.slice(0, h), 10);
-      if (Number.isNaN(hours)) return null;
-      minutes += hours * 60;
-      rest = rest.slice(h + 1);
-    }
+    if (h >= 0) { const hh = parseInt(rest.slice(0, h), 10); if (Number.isNaN(hh)) return null; minutes += hh * 60; rest = rest.slice(h + 1); }
     if (rest.endsWith("m")) rest = rest.slice(0, -1);
-    if (rest.length) {
-      const m = parseInt(rest, 10);
-      if (Number.isNaN(m)) return null;
-      minutes += m;
-    }
+    if (rest.length) { const m = parseInt(rest, 10); if (Number.isNaN(m)) return null; minutes += m; }
     return { kind: "dur", min: minutes };
   }
   if (!/^\d+$/.test(text)) return null;
   const n = parseInt(text, 10);
-  if (text.length >= 3) {
-    const hh = Math.floor(n / 100), mm = n % 100;
-    if (text.length > 4 || hh >= 24 || mm >= 60) return null;
-    return { kind: "clock", min: hh * 60 + mm };
-  }
+  if (text.length >= 3) { const hh = Math.floor(n / 100), mm = n % 100; if (text.length > 4 || hh >= 24 || mm >= 60) return null; return { kind: "clock", min: hh * 60 + mm }; }
   return { kind: "dur", min: n };
 }
-
 function fmt(v) {
   if (v.kind === "clock") {
-    const day = Math.floor(v.min / DAY);
-    const inDay = v.min - day * DAY;
+    const day = Math.floor(v.min / DAY), inDay = v.min - day * DAY;
     const clock = String(Math.floor(inDay / 60)).padStart(2, "0") + ":" + String(inDay % 60).padStart(2, "0");
     if (day === 0) return clock;
     if (day === 1) return clock + "（翌日）";
     if (day === -1) return clock + "（前一日）";
     return clock + (day > 0 ? `（${day} 日後）` : `（${-day} 日前）`);
   }
-  const sign = v.min < 0 ? "−" : "";
-  const a = Math.abs(v.min), h = Math.floor(a / 60), m = a % 60;
+  const sign = v.min < 0 ? "−" : "", a = Math.abs(v.min), h = Math.floor(a / 60), m = a % 60;
   if (h && m) return `${sign}${h}小時${m}分鐘`;
   if (h) return `${sign}${h}小時`;
   return `${sign}${m}分鐘`;
 }
-
 function combine(a, op, b) {
   if (op === "+") {
     if (a.kind === "clock" && b.kind === "dur") return [{ kind: "clock", min: a.min + b.min }];
@@ -334,274 +345,427 @@ function combine(a, op, b) {
     throw new Error("兩個時間不能相加。請加一段時長（用「時」「分」鍵）。");
   }
   if (a.kind === "clock" && b.kind === "dur") return [{ kind: "clock", min: a.min - b.min }];
-  if (a.kind === "clock" && b.kind === "clock") {
-    let d = a.min - b.min, note = null;
-    if (d < 0) { d += DAY; note = "跨過午夜"; }
-    return [{ kind: "dur", min: d }, note];
-  }
+  if (a.kind === "clock" && b.kind === "clock") { let d = a.min - b.min, note = null; if (d < 0) { d += DAY; note = "跨過午夜"; } return [{ kind: "dur", min: d }, note]; }
   if (a.kind === "dur" && b.kind === "dur") return [{ kind: "dur", min: a.min - b.min }];
   throw new Error("時長不能減去一個時間。");
 }
-
 function evaluate(values, ops) {
-  let total = values[0];
-  const steps = [];
-  ops.forEach((op, i) => {
-    const next = values[i + 1];
-    const [res, note] = combine(total, op, next);
-    steps.push(`${fmt(total)} ${op === "+" ? "+" : "−"} ${fmt(next)} = ${fmt(res)}${note ? `（${note}）` : ""}`);
-    total = res;
-  });
+  let total = values[0]; const steps = [];
+  ops.forEach((op, i) => { const next = values[i + 1]; const [res, note] = combine(total, op, next); steps.push(`${fmt(total)} ${op === "+" ? "+" : "−"} ${fmt(next)} = ${fmt(res)}${note ? `（${note}）` : ""}`); total = res; });
   return { result: total, steps };
 }
 
-/* ---------- State ---------- */
-const state = {
-  elements: [],   // {v} or {op}
-  entry: "",
-  last: null,     // last result value
-  showingResult: false,
-  error: "",
-  history: [],
-};
-try {
-  const saved = JSON.parse(localStorage.getItem("timecalc.history") || "[]");
-  if (Array.isArray(saved)) state.history = saved.slice(-50);
-} catch (e) { /* storage unavailable: start empty */ }
-
-function saveHistory() {
-  try { localStorage.setItem("timecalc.history", JSON.stringify(state.history.slice(-50))); } catch (e) {}
-}
-
-const entryText = () => state.entry.replace("h", "時").replace("m", "分");
-
-function commitEntry() {
-  const v = parseEntry(state.entry);
-  if (!v) {
-    state.error = "時間格式不正確。時間請輸入 HHMM（例如 0830），時長請用「時」「分」鍵。";
-    return null;
+const calc = { elements: [], entry: "", last: null, showingResult: false, error: "", history: [] };
+try { const s = JSON.parse(localStorage.getItem("timecalc.history") || "[]"); if (Array.isArray(s)) calc.history = s.slice(-40); } catch (e) {}
+const saveCalcHistory = () => { try { localStorage.setItem("timecalc.history", JSON.stringify(calc.history.slice(-40))); } catch (e) {} };
+const entryText = () => calc.entry.replace("h", "時").replace("m", "分");
+function commitEntry() { const v = parseEntry(calc.entry); if (!v) { calc.error = "時間格式不正確。時間請輸入 HHMM（例如 0830），時長請用「時」「分」鍵。"; return null; } calc.entry = ""; return v; }
+function startFresh() { if (calc.showingResult) { calc.showingResult = false; calc.last = null; } }
+function cPress(key) {
+  calc.error = "";
+  if (/^\d+$/.test(key)) { startFresh(); if (calc.entry.endsWith("m")) return; if (calc.entry.replace(/\D/g, "").length + key.length > 6) return; calc.entry += key; }
+  else if (key === "h" || key === "m") { startFresh(); if (!/\d/.test(calc.entry.slice(-1))) return; if (key === "h" && (calc.entry.includes("h") || calc.entry.includes("m"))) return; if (key === "m" && calc.entry.includes("m")) return; calc.entry += key; }
+  else if (key === "+" || key === "-") {
+    if (calc.showingResult && calc.last) { calc.elements = [{ v: calc.last }]; calc.showingResult = false; calc.last = null; }
+    if (calc.entry) { const v = commitEntry(); if (!v) return renderCalc(); calc.elements.push({ v }); }
+    else if (calc.elements.length && calc.elements.at(-1).op) calc.elements.pop();
+    else if (!calc.elements.length) return renderCalc();
+    calc.elements.push({ op: key });
   }
-  state.entry = "";
-  return v;
-}
-
-function startFresh() {
-  if (state.showingResult) { state.showingResult = false; state.last = null; }
-}
-
-function press(key) {
-  state.error = "";
-  if (/^\d+$/.test(key)) {
-    startFresh();
-    if (state.entry.endsWith("m")) return;
-    if (state.entry.replace(/\D/g, "").length + key.length > 6) return;
-    state.entry += key;
-  } else if (key === "h" || key === "m") {
-    startFresh();
-    const lastCh = state.entry.slice(-1);
-    if (!/\d/.test(lastCh)) return;
-    if (key === "h" && (state.entry.includes("h") || state.entry.includes("m"))) return;
-    if (key === "m" && state.entry.includes("m")) return;
-    state.entry += key;
-  } else if (key === "+" || key === "-") {
-    if (state.showingResult && state.last) {
-      state.elements = [{ v: state.last }];
-      state.showingResult = false; state.last = null;
-    }
-    if (state.entry) {
-      const v = commitEntry();
-      if (!v) return render();
-      state.elements.push({ v });
-    } else if (state.elements.length && state.elements.at(-1).op) {
-      state.elements.pop();
-    } else if (!state.elements.length) {
-      return render();
-    }
-    state.elements.push({ op: key });
-  } else if (key === "=") {
-    if (state.entry) {
-      const v = commitEntry();
-      if (!v) return render();
-      state.elements.push({ v });
-    }
-    if (state.elements.length && state.elements.at(-1).op) state.elements.pop();
-    const values = state.elements.filter(e => e.v).map(e => e.v);
-    const ops = state.elements.filter(e => e.op).map(e => e.op);
-    if (!ops.length) return render();
-    const expression = expressionText();
+  else if (key === "=") {
+    if (calc.entry) { const v = commitEntry(); if (!v) return renderCalc(); calc.elements.push({ v }); }
+    if (calc.elements.length && calc.elements.at(-1).op) calc.elements.pop();
+    const values = calc.elements.filter(e => e.v).map(e => e.v), ops = calc.elements.filter(e => e.op).map(e => e.op);
+    if (!ops.length) return renderCalc();
+    const expression = cExpr();
     try {
       const { result, steps } = evaluate(values, ops);
       const showSteps = steps.length > 1 || steps.some(s => s.includes("跨過午夜"));
-      state.history.push({ expression, steps: showSteps ? steps : [], result: fmt(result) });
-      saveHistory();
-      state.elements = [];
-      state.last = result;
-      state.showingResult = true;
-    } catch (err) {
-      state.error = err.message;
-      if (state.elements.length && state.elements.at(-1).v) state.elements.pop();
-    }
-  } else if (key === "clear") {
-    Object.assign(state, { elements: [], entry: "", last: null, showingResult: false });
-  } else if (key === "back") {
-    if (state.entry) state.entry = state.entry.slice(0, -1);
-    else if (state.showingResult) { state.showingResult = false; state.last = null; }
-    else if (state.elements.length && state.elements.at(-1).op) state.elements.pop();
-  } else if (key === "copy") {
-    copyResult();
-    return;
+      calc.history.push({ expression, steps: showSteps ? steps : [], result: fmt(result) }); saveCalcHistory();
+      calc.elements = []; calc.last = result; calc.showingResult = true;
+    } catch (err) { calc.error = err.message; if (calc.elements.length && calc.elements.at(-1).v) calc.elements.pop(); }
   }
-  render();
+  else if (key === "clear") { Object.assign(calc, { elements: [], entry: "", last: null, showingResult: false }); }
+  else if (key === "back") { if (calc.entry) calc.entry = calc.entry.slice(0, -1); else if (calc.showingResult) { calc.showingResult = false; calc.last = null; } else if (calc.elements.length && calc.elements.at(-1).op) calc.elements.pop(); }
+  else if (key === "copy") { cCopy(); return; }
+  renderCalc();
 }
-
-function expressionText() {
-  const parts = state.elements.map(e => e.v ? fmt(e.v) : (e.op === "+" ? "+" : "−"));
-  if (state.entry) parts.push(entryText());
-  return parts.join(" ");
-}
-
-function displayText() {
-  if (state.entry) return entryText();
-  if (state.showingResult && state.last) return fmt(state.last);
-  const lastEl = state.elements.at(-1);
-  if (lastEl && lastEl.v) return fmt(lastEl.v);
-  return "0";
-}
-
-async function copyResult() {
-  const text = displayText();
-  const btn = document.getElementById("key-copy");
-  try {
-    await navigator.clipboard.writeText(text);
-    btn.textContent = "已複製";
-  } catch (e) {
-    btn.textContent = "複製唔到";
-  }
-  setTimeout(() => { btn.textContent = "複製"; }, 1200);
-}
-
-/* ---------- Rendering ---------- */
+function cExpr() { const parts = calc.elements.map(e => e.v ? fmt(e.v) : (e.op === "+" ? "+" : "−")); if (calc.entry) parts.push(entryText()); return parts.join(" "); }
+function cDisplay() { if (calc.entry) return entryText(); if (calc.showingResult && calc.last) return fmt(calc.last); const l = calc.elements.at(-1); if (l && l.v) return fmt(l.v); return "0"; }
+async function cCopy() { const btn = document.querySelector('[data-key="copy"]'); try { await navigator.clipboard.writeText(cDisplay()); btn.textContent = "已複製"; } catch (e) { btn.textContent = "唔到"; } setTimeout(() => btn.textContent = "複製", 1100); }
 const $ = id => document.getElementById(id);
-
+let lastHist = -1;
 function renderTape() {
-  const tape = $("tape");
-  tape.replaceChildren();
-  if (!state.history.length) {
-    const help = document.createElement("div");
-    help.className = "help";
-    help.innerHTML =
-      "<b>點樣輸入</b><br>" +
-      "時間：打 3 至 4 個數字，例如 0830 = 08:30<br>" +
-      "時長：數字 +「時」/「分」，例如 1 時 20 分<br>" +
-      "淨係 1 至 2 個數字 = 分鐘，例如 45";
-    const ex = document.createElement("div");
-    ex.className = "examples";
-    [["0830 + 1時20分", ["0","8","3","0","+","1","h","2","0","m","="]],
-     ["0950 − 0830", ["0","9","5","0","-","0","8","3","0","="]],
-     ["2330 + 45", ["2","3","3","0","+","4","5","="]]].forEach(([label, keys]) => {
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = "chip";
-      chip.textContent = "試吓 " + label;
-      chip.addEventListener("click", () => { press("clear"); keys.forEach(press); });
-      ex.appendChild(chip);
-    });
-    help.appendChild(ex);
-    tape.appendChild(help);
-    return;
+  const tape = $("tape"); tape.replaceChildren();
+  if (!calc.history.length) {
+    const h = document.createElement("div"); h.className = "hint";
+    h.innerHTML = "<b>時間</b>：0830 = 08:30　<b>時長</b>：數字 +「時」/「分」<br>例：0830 ＋ 1時20分 ＝ 09:50　·　0950 − 0830 ＝ 1小時20分鐘";
+    tape.appendChild(h); return;
   }
-  state.history.forEach(r => {
-    const div = document.createElement("div");
-    div.className = "record";
-    const e = document.createElement("div"); e.className = "expr"; e.textContent = r.expression; div.appendChild(e);
-    r.steps.forEach((s, i) => {
-      const st = document.createElement("div"); st.className = "step"; st.textContent = `${i + 1}. ${s}`; div.appendChild(st);
-    });
-    const res = document.createElement("div"); res.className = "result"; res.textContent = "= " + r.result; div.appendChild(res);
-    tape.appendChild(div);
+  calc.history.forEach(r => {
+    const d = document.createElement("div"); d.className = "record";
+    const e = document.createElement("div"); e.className = "expr"; e.textContent = r.expression; d.appendChild(e);
+    r.steps.forEach((s, i) => { const st = document.createElement("div"); st.className = "step"; st.textContent = `${i + 1}. ${s}`; d.appendChild(st); });
+    const res = document.createElement("div"); res.className = "res"; res.textContent = "= " + r.result; d.appendChild(res);
+    tape.appendChild(d);
   });
   tape.scrollTop = tape.scrollHeight;
 }
+function renderCalc() {
+  $("expr").textContent = cExpr(); $("main").textContent = cDisplay(); $("error").textContent = calc.error;
+  if (calc.history.length !== lastHist) { lastHist = calc.history.length; renderTape(); }
+}
+$("keys").addEventListener("click", e => { const b = e.target.closest("button[data-key]"); if (b) cPress(b.dataset.key); });
 
-let lastHistoryLength = -1;
-function render() {
-  $("expr").textContent = expressionText();
-  $("main").textContent = displayText();
-  $("error").textContent = state.error;
-  $("clear-history").disabled = state.history.length === 0;
-  if (state.history.length !== lastHistoryLength) {
-    lastHistoryLength = state.history.length;
-    renderTape();
+/* ============================================================
+   Overtime tracker
+   ============================================================ */
+const CYCLE_LEN = 50;
+const OT_KEY = "timecalc.ot.v1";
+
+const defaultOT = () => ({
+  anchor: "2026-10-03",
+  hoursPerDay: 8,
+  initial: { date: "2026-10-03", acc: 0, paid: 0, train: 0, leave: 0 },
+  entries: {}
+});
+let ot = defaultOT();
+try { const s = JSON.parse(localStorage.getItem(OT_KEY)); if (s && s.initial) ot = Object.assign(defaultOT(), s); } catch (e) {}
+const saveOT = () => { try { localStorage.setItem(OT_KEY, JSON.stringify(ot)); } catch (e) {} };
+
+/* ---- date helpers (UTC-safe, date-only) ---- */
+function toUTC(iso) { const [y, m, d] = iso.split("-").map(Number); return Date.UTC(y, m - 1, d); }
+function isoOf(ms) { const d = new Date(ms); return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0"); }
+function addDays(iso, n) { return isoOf(toUTC(iso) + n * 86400000); }
+function daysBetween(a, b) { return Math.round((toUTC(b) - toUTC(a)) / 86400000); }
+function todayISO() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function cycleStartFor(iso) { const k = Math.floor(daysBetween(ot.anchor, iso) / CYCLE_LEN); return addDays(ot.anchor, k * CYCLE_LEN); }
+const initialCycleStart = () => cycleStartFor(ot.initial.date);
+
+function fmtDateShort(iso) { const [, m, d] = iso.split("-"); return `${+m}月${+d}日`; }
+
+/* ---- hour / minute formatting ---- */
+function hm(min) { const s = min < 0 ? "−" : ""; const a = Math.abs(Math.round(min)); return `${s}${Math.floor(a / 60)}:${String(a % 60).padStart(2, "0")}`; }
+function hmSigned(min) { if (min === 0) return "0:00"; return (min > 0 ? "+" : "") + hm(min); }
+function parseHM(str) {
+  str = (str || "").trim(); if (!str) return 0;
+  let sign = 1; if (str[0] === "-" || str[0] === "−") { sign = -1; str = str.slice(1); }
+  if (str.includes(":")) { const [h, m] = str.split(":"); return sign * ((parseInt(h || "0", 10) || 0) * 60 + (parseInt(m || "0", 10) || 0)); }
+  const hours = parseFloat(str); if (Number.isNaN(hours)) return 0;
+  return sign * Math.round(hours * 60);
+}
+const daysToMin = d => Math.round(d * ot.hoursPerDay * 60);
+const minToDays = m => m / (ot.hoursPerDay * 60);
+
+/* ---- balances ---- */
+function emptyBal() { return { acc: 0, paid: 0, train: 0, leave: 0 }; }
+function netOf(cycleStart) {
+  const list = ot.entries[cycleStart] || [];
+  const n = { accAdd: 0, paidAdd: 0, trainAdd: 0, accDed: 0, paidDed: 0, trainDed: 0, leaveFromLeave: 0, leaveFromAcc: 0 };
+  for (const e of list) {
+    n.accAdd += e.add.acc; n.paidAdd += e.add.paid; n.trainAdd += e.add.train;
+    n.accDed += e.ded.acc; n.paidDed += e.ded.paid; n.trainDed += e.ded.train;
+    if (e.leave) { if (e.leave.target === "leave") n.leaveFromLeave += e.leave.minutes; else n.leaveFromAcc += e.leave.minutes; }
   }
+  return n;
+}
+function closingFrom(opening, n) {
+  return {
+    acc: opening.acc + n.accAdd - n.accDed - n.leaveFromAcc,
+    paid: opening.paid + n.paidAdd - n.paidDed,
+    train: opening.train + n.trainAdd - n.trainDed,
+    leave: opening.leave - n.leaveFromLeave
+  };
+}
+/* carry rule: 累積 & 訓練 結轉；有錢 清零；假期 結轉 */
+const carry = c => ({ acc: c.acc, paid: 0, train: c.train, leave: c.leave });
+
+function openingFor(cycleStart) {
+  const init = initialCycleStart();
+  if (daysBetween(init, cycleStart) < 0) return emptyBal();
+  let cur = init;
+  let opening = { acc: ot.initial.acc, paid: ot.initial.paid, train: ot.initial.train, leave: ot.initial.leave };
+  let guard = 0;
+  while (cur !== cycleStart && guard++ < 2000) {
+    const closing = closingFrom(opening, netOf(cur));
+    opening = carry(closing);
+    cur = addDays(cur, CYCLE_LEN);
+  }
+  return opening;
+}
+function closingFor(cycleStart) { return closingFrom(openingFor(cycleStart), netOf(cycleStart)); }
+
+/* ---- OT view state ---- */
+let viewCycle = null; // cycleStart ISO currently shown
+function currentCycle() { const t = todayISO(); const init = initialCycleStart(); return daysBetween(init, t) < 0 ? init : cycleStartFor(t); }
+
+function cycleOptions() {
+  const init = initialCycleStart();
+  const current = cycleStartFor(todayISO());
+  const last = daysBetween(init, current) < 0 ? init : current;
+  const opts = [];
+  let c = init, i = 1, guard = 0;
+  while (guard++ < 400) {
+    opts.push({ start: c, label: `循環 ${i}：${fmtDateShort(c)}–${fmtDateShort(addDays(c, CYCLE_LEN - 1))}` });
+    if (c === last) break;
+    c = addDays(c, CYCLE_LEN); i++;
+  }
+  // allow one future cycle
+  opts.push({ start: addDays(last, CYCLE_LEN), label: `循環 ${opts.length + 1}：${fmtDateShort(addDays(last, CYCLE_LEN))}–${fmtDateShort(addDays(last, 2 * CYCLE_LEN - 1))}` });
+  return opts;
 }
 
-$("keys").addEventListener("click", e => {
-  const btn = e.target.closest("button[data-key]");
-  if (btn) press(btn.dataset.key);
-});
-$("clear-history").addEventListener("click", () => {
-  state.history = [];
-  saveHistory();
-  render();
-});
+function renderOT() {
+  if (!viewCycle) viewCycle = currentCycle();
+  const body = $("ot-body"); body.replaceChildren();
+  const opts = cycleOptions();
+  if (!opts.find(o => o.start === viewCycle)) viewCycle = currentCycle();
 
-// Keyboard: digits, h / m (or 時 / 分 via the keys), + − = Enter, Backspace, Escape.
-document.addEventListener("keydown", e => {
-  const map = { "Enter": "=", "=": "=", "+": "+", "-": "-", "Backspace": "back", "Escape": "clear", "h": "h", "H": "h", "m": "m", "M": "m" };
-  if (/^\d$/.test(e.key)) { press(e.key); e.preventDefault(); }
-  else if (map[e.key]) { press(map[e.key]); e.preventDefault(); }
-});
+  // cycle navigation
+  const nav = document.createElement("div"); nav.className = "cycle-nav";
+  const prev = document.createElement("button"); prev.className = "nav-arrow"; prev.textContent = "‹";
+  const sel = document.createElement("select");
+  opts.forEach(o => { const op = document.createElement("option"); op.value = o.start; op.textContent = o.label; if (o.start === viewCycle) op.selected = true; sel.appendChild(op); });
+  const next = document.createElement("button"); next.className = "nav-arrow"; next.textContent = "›";
+  const idx = opts.findIndex(o => o.start === viewCycle);
+  prev.disabled = idx <= 0; next.disabled = idx >= opts.length - 1;
+  prev.onclick = () => { viewCycle = opts[idx - 1].start; renderOT(); };
+  next.onclick = () => { viewCycle = opts[idx + 1].start; renderOT(); };
+  sel.onchange = () => { viewCycle = sel.value; renderOT(); };
+  nav.append(prev, sel, next); body.appendChild(nav);
 
+  const opening = openingFor(viewCycle), n = netOf(viewCycle), closing = closingFrom(opening, n);
 
-/* ---------- PIN gate: asked once per device, then remembered ---------- */
-(function () {
-  const PIN = "111";
-  const KEY = "timecalc.pinOK";
-  const gate = document.getElementById("gate");
-  let remembered = false;
-  try { remembered = localStorage.getItem(KEY) === "1"; } catch (e) {}
-  if (remembered) return;
+  // summary cards
+  const cards = document.createElement("div"); cards.className = "cards";
+  cards.appendChild(balCard("累積時數", "acc", opening.acc, n.accAdd, n.accDed + n.leaveFromAcc, closing.acc, "結轉落下循環"));
+  cards.appendChild(balCard("有錢的累積時數", "paid", opening.paid, n.paidAdd, n.paidDed, closing.paid, "期末清零"));
+  cards.appendChild(balCard("訓練時數", "train", opening.train, n.trainAdd, n.trainDed, closing.train, "結轉落下循環"));
+  // leave card
+  const lc = document.createElement("div"); lc.className = "card leave";
+  const usedThis = n.leaveFromLeave;
+  lc.innerHTML = `<h3>假期（放咗）</h3><div class="big">${leaveText(usedThis)}</div><div class="flow">期初餘 ${leaveText(opening.leave)}　→　期末餘 <b>${leaveText(closing.leave)}</b></div>`;
+  cards.appendChild(lc);
+  body.appendChild(cards);
 
-  gate.hidden = false;
-  let typed = "";
-  const dots = [...document.querySelectorAll("#dots .dot")];
-  const msg = document.getElementById("gate-msg");
-  const draw = () => dots.forEach((d, i) => d.classList.toggle("on", i < typed.length));
+  // entries table
+  const st = document.createElement("div"); st.className = "section-title"; st.innerHTML = `<span>每日紀錄</span><span style="color:var(--muted);font-weight:400;font-size:.8rem">${fmtDateShort(viewCycle)} 起 50 日</span>`;
+  body.appendChild(st);
 
-  function pinPress(k) {
-    if (k === "back") { typed = typed.slice(0, -1); draw(); return; }
-    if (typed.length >= PIN.length) return;
-    typed += k;
-    draw();
-    if (typed.length < PIN.length) return;
-    if (typed === PIN) {
-      try { localStorage.setItem(KEY, "1"); } catch (e) {}
-      gate.hidden = true;
-    } else {
-      msg.textContent = "PIN 唔啱，請再試。";
-      msg.classList.add("bad");
-      const box = document.getElementById("dots");
-      box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
-      setTimeout(() => { typed = ""; draw(); }, 350);
+  const list = (ot.entries[viewCycle] || []).slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  const wrap = document.createElement("div"); wrap.className = "table-wrap";
+  if (!list.length) {
+    const em = document.createElement("div"); em.className = "empty"; em.textContent = "未有紀錄。㩒下面「＋ 加入一日」。";
+    wrap.appendChild(em);
+  } else {
+    const table = document.createElement("table");
+    table.innerHTML = `<thead><tr><th class="date">日期</th><th>累積</th><th>有錢</th><th>訓練</th><th>放假</th><th class="date">備註</th></tr></thead>`;
+    const tb = document.createElement("tbody");
+    for (const e of list) {
+      const tr = document.createElement("tr"); tr.className = "entry";
+      const accNet = e.add.acc - e.ded.acc - (e.leave && e.leave.target === "acc" ? e.leave.minutes : 0);
+      const paidNet = e.add.paid - e.ded.paid, trainNet = e.add.train - e.ded.train;
+      const lv = e.leave ? (e.leave.target === "leave" ? "假 " : "累 ") + leaveRaw(e.leave) : "";
+      tr.innerHTML = `<td class="date">${fmtDateShort(e.date)}</td>${cell(accNet)}${cell(paidNet)}${cell(trainNet)}<td>${lv}</td><td class="date note-cell">${escapeHtml(e.note || "")}</td>`;
+      tr.onclick = () => openEntryModal(e);
+      tb.appendChild(tr);
     }
+    table.appendChild(tb); wrap.appendChild(table);
   }
-  document.getElementById("pin-keys").addEventListener("click", e => {
-    const b = e.target.closest("button[data-pin]");
-    if (b) pinPress(b.dataset.pin);
-  });
-  document.addEventListener("keydown", e => {
-    if (gate.hidden) return;
-    if (/^\d$/.test(e.key)) pinPress(e.key);
-    else if (e.key === "Backspace") pinPress("back");
-    e.stopImmediatePropagation();
-    e.preventDefault();
-  }, true);
+  body.appendChild(wrap);
+
+  // settings panel
+  body.appendChild(settingsPanel());
+  renderCycleList(body);
+}
+function cell(min) { if (!min) return `<td style="color:var(--faint)">–</td>`; return `<td class="${min > 0 ? "pos" : "neg"}">${hmSigned(min)}</td>`; }
+function balCard(title, cls, open, add, ded, close, note) {
+  const d = document.createElement("div"); d.className = "card " + cls;
+  d.innerHTML = `<h3>${title}</h3><div class="big">${hm(close)}</div><div class="flow">期初 ${hm(open)}　<span class="pos">+${hm(add)}</span>　<span class="neg">−${hm(ded)}</span><br>${note}</div>`;
+  return d;
+}
+function leaveText(min) { if (!min) return "0"; return `${hm(min)}（${minToDays(min).toFixed(2).replace(/\.00$/, "")} 日）`; }
+function leaveRaw(l) { return l.unit === "day" ? `${(+l.amount)} 日` : hm(l.minutes); }
+function escapeHtml(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function settingsPanel() {
+  const d = document.createElement("details"); d.className = "panel";
+  d.innerHTML = `<summary>設定（期初結餘、循環起點）</summary>
+    <div class="help hint">期初結餘只填第一個循環；之後各循環自動由上一個結轉過嚟。</div>
+    <div class="field"><label>第一個循環起日</label><input type="date" id="set-date" value="${ot.initial.date}"></div>
+    <div class="field"><label>期初・累積時數 (H:MM)</label><input id="set-acc" value="${hm(ot.initial.acc)}"></div>
+    <div class="field"><label>期初・有錢累積 (H:MM)</label><input id="set-paid" value="${hm(ot.initial.paid)}"></div>
+    <div class="field"><label>期初・訓練時數 (H:MM)</label><input id="set-train" value="${hm(ot.initial.train)}"></div>
+    <div class="field"><label>期初・假期餘 (H:MM，可留 0)</label><input id="set-leave" value="${hm(ot.initial.leave)}"></div>
+    <div class="field"><label>每日時數（日↔鐘換算）</label><input id="set-hpd" value="${ot.hoursPerDay}"></div>
+    <div class="field"><label>循環錨點日（通常同起日一樣）</label><input type="date" id="set-anchor" value="${ot.anchor}"></div>
+    <div class="modal-actions"><button class="btn-primary" id="set-save">儲存設定</button></div>`;
+  d.querySelector("#set-save").onclick = () => {
+    ot.initial.date = $("set-date").value || ot.initial.date;
+    ot.initial.acc = parseHM($("set-acc").value);
+    ot.initial.paid = parseHM($("set-paid").value);
+    ot.initial.train = parseHM($("set-train").value);
+    ot.initial.leave = parseHM($("set-leave").value);
+    ot.hoursPerDay = Math.max(1, parseFloat($("set-hpd").value) || 8);
+    ot.anchor = $("set-anchor").value || ot.anchor;
+    saveOT(); viewCycle = null; renderOT();
+  };
+  return d;
+}
+function renderCycleList(body) {
+  const d = document.createElement("details"); d.className = "panel";
+  let rows = "";
+  for (const o of cycleOptions()) {
+    const c = closingFor(o.start);
+    rows += `<div class="field" style="cursor:pointer" data-c="${o.start}"><label>${o.label}</label><span style="font-size:.8rem;font-variant-numeric:tabular-nums">累 ${hm(c.acc)}・錢 ${hm(c.paid)}・訓 ${hm(c.train)}</span></div>`;
+  }
+  d.innerHTML = `<summary>循環一覽（結餘）</summary>${rows}`;
+  d.querySelectorAll("[data-c]").forEach(el => el.onclick = () => { viewCycle = el.dataset.c; renderOT(); window.scrollTo(0, 0); $("ot-body").scrollTop = 0; });
+  body.appendChild(d);
+}
+
+/* ---- entry modal ---- */
+function blankEntry() { return { id: "e" + Date.now() + Math.random().toString(36).slice(2, 6), date: defaultEntryDate(), add: { acc: 0, paid: 0, train: 0 }, ded: { acc: 0, paid: 0, train: 0 }, leave: null, note: "" }; }
+function defaultEntryDate() { const t = todayISO(); const cs = cycleStartFor(t); if (cs === viewCycle) return t; return viewCycle; }
+function openEntryModal(existing) {
+  const e = existing ? JSON.parse(JSON.stringify(existing)) : blankEntry();
+  const isNew = !existing;
+  const m = $("modal");
+  const dedOpen = e.ded.acc || e.ded.paid || e.ded.train;
+  const lvOpen = !!e.leave;
+  m.innerHTML = `
+    <h2>${isNew ? "加入一日" : "修改紀錄"}</h2>
+    <div class="sub">準時收工就唔使填，當冇變化。加班／得到時數就填返。</div>
+    <input type="date" class="full" id="m-date" value="${e.date}">
+    <div class="sub" style="margin:4px 0 6px">當日得到時數（可只填累積）</div>
+    <div class="row3">
+      <label class="inp"><span>累積</span><input id="m-acc" inputmode="decimal" placeholder="0:00" value="${e.add.acc ? hm(e.add.acc) : ""}"></label>
+      <label class="inp"><span>有錢累積</span><input id="m-paid" inputmode="decimal" placeholder="0:00" value="${e.add.paid ? hm(e.add.paid) : ""}"></label>
+      <label class="inp"><span>訓練</span><input id="m-train" inputmode="decimal" placeholder="0:00" value="${e.add.train ? hm(e.add.train) : ""}"></label>
+    </div>
+    <div class="toggle-row"><input type="checkbox" id="m-ded-on" ${dedOpen ? "checked" : ""}><label for="m-ded-on">扣鐘（減返時數）</label></div>
+    <div id="m-ded" class="${dedOpen ? "" : "hidden"}">
+      <div class="row3">
+        <label class="inp"><span>扣累積</span><input id="m-dacc" inputmode="decimal" placeholder="0:00" value="${e.ded.acc ? hm(e.ded.acc) : ""}"></label>
+        <label class="inp"><span>扣有錢</span><input id="m-dpaid" inputmode="decimal" placeholder="0:00" value="${e.ded.paid ? hm(e.ded.paid) : ""}"></label>
+        <label class="inp"><span>扣訓練</span><input id="m-dtrain" inputmode="decimal" placeholder="0:00" value="${e.ded.train ? hm(e.ded.train) : ""}"></label>
+      </div>
+    </div>
+    <div class="toggle-row"><input type="checkbox" id="m-lv-on" ${lvOpen ? "checked" : ""}><label for="m-lv-on">放假</label></div>
+    <div id="m-lv" class="${lvOpen ? "" : "hidden"}">
+      <div class="sub" style="margin:2px 0 6px">扣邊度</div>
+      <div class="seg" id="m-lv-target">
+        <button type="button" data-t="leave" class="${!e.leave || e.leave.target === "leave" ? "on" : ""}">扣假期</button>
+        <button type="button" data-t="acc" class="${e.leave && e.leave.target === "acc" ? "on" : ""}">扣累積時數</button>
+      </div>
+      <div class="sub" style="margin:2px 0 6px">單位</div>
+      <div class="seg" id="m-lv-unit">
+        <button type="button" data-u="day" class="${!e.leave || e.leave.unit === "day" ? "on" : ""}">日</button>
+        <button type="button" data-u="hour" class="${e.leave && e.leave.unit === "hour" ? "on" : ""}">鐘數 (H:MM)</button>
+      </div>
+      <input class="full" id="m-lv-amt" inputmode="decimal" placeholder="數量" value="${e.leave ? e.leave.amount : ""}">
+    </div>
+    <input class="full" id="m-note" placeholder="備註（例如 當更 / 加班原因）" value="${escapeHtml(e.note || "")}">
+    <div class="modal-actions">
+      ${isNew ? "" : '<button class="btn-danger" id="m-del">刪除</button>'}
+      <button class="btn-secondary" id="m-cancel">取消</button>
+      <button class="btn-primary" id="m-save">儲存</button>
+    </div>`;
+  $("modal-bg").classList.add("show");
+  $("m-ded-on").onchange = ev => $("m-ded").classList.toggle("hidden", !ev.target.checked);
+  $("m-lv-on").onchange = ev => $("m-lv").classList.toggle("hidden", !ev.target.checked);
+  let lvTarget = (e.leave && e.leave.target) || "leave", lvUnit = (e.leave && e.leave.unit) || "day";
+  m.querySelectorAll("#m-lv-target button").forEach(b => b.onclick = () => { lvTarget = b.dataset.t; m.querySelectorAll("#m-lv-target button").forEach(x => x.classList.toggle("on", x === b)); });
+  m.querySelectorAll("#m-lv-unit button").forEach(b => b.onclick = () => { lvUnit = b.dataset.u; m.querySelectorAll("#m-lv-unit button").forEach(x => x.classList.toggle("on", x === b)); });
+  $("m-cancel").onclick = closeModal;
+  if ($("m-del")) $("m-del").onclick = () => { removeEntry(e); closeModal(); };
+  $("m-save").onclick = () => {
+    const out = blankEntry(); out.id = e.id;
+    out.date = $("m-date").value || e.date;
+    out.add = { acc: parseHM($("m-acc").value), paid: parseHM($("m-paid").value), train: parseHM($("m-train").value) };
+    out.ded = $("m-ded-on").checked ? { acc: parseHM($("m-dacc").value), paid: parseHM($("m-dpaid").value), train: parseHM($("m-dtrain").value) } : { acc: 0, paid: 0, train: 0 };
+    if ($("m-lv-on").checked) {
+      const amt = parseFloat($("m-lv-amt").value) || 0;
+      const minutes = lvUnit === "day" ? daysToMin(amt) : parseHM($("m-lv-amt").value);
+      out.leave = amt ? { target: lvTarget, unit: lvUnit, amount: amt, minutes } : null;
+      if (lvUnit === "hour") out.leave = minutes ? { target: lvTarget, unit: "hour", amount: $("m-lv-amt").value, minutes } : null;
+    } else out.leave = null;
+    out.note = $("m-note").value.trim();
+    saveEntry(existing, out); closeModal();
+  };
+}
+function closeModal() { $("modal-bg").classList.remove("show"); }
+$("modal-bg").addEventListener("click", e => { if (e.target === $("modal-bg")) closeModal(); });
+
+function removeEntry(e) {
+  for (const k of Object.keys(ot.entries)) ot.entries[k] = (ot.entries[k] || []).filter(x => x.id !== e.id);
+  saveOT(); renderOT();
+}
+function saveEntry(old, out) {
+  if (old) for (const k of Object.keys(ot.entries)) ot.entries[k] = (ot.entries[k] || []).filter(x => x.id !== out.id);
+  const cs = cycleStartFor(out.date);
+  (ot.entries[cs] = ot.entries[cs] || []).push(out);
+  saveOT(); viewCycle = cs; renderOT();
+}
+
+/* ---- export / import ---- */
+$("ot-export").onclick = () => {
+  const blob = new Blob([JSON.stringify(ot, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = "超時記錄.json"; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+};
+$("ot-import").onclick = () => $("file-input").click();
+$("file-input").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { const data = JSON.parse(r.result); if (data && data.initial) { ot = Object.assign(defaultOT(), data); saveOT(); viewCycle = null; renderOT(); } } catch (err) { alert("檔案格式唔啱"); } };
+  r.readAsText(f); e.target.value = "";
+};
+$("ot-add").onclick = () => openEntryModal(null);
+
+/* ============================================================
+   Routing + PIN
+   ============================================================ */
+function show(view) {
+  $("view-calc").classList.toggle("active", view === "calc");
+  $("view-ot").classList.toggle("active", view === "ot");
+  if (view === "ot") { viewCycle = viewCycle || currentCycle(); renderOT(); }
+  else renderCalc();
+}
+function route() { show(location.hash === "#ot" ? "ot" : "calc"); }
+window.addEventListener("hashchange", route);
+$("go-ot").onclick = () => { location.hash = "ot"; };
+$("ot-back").onclick = () => { location.hash = ""; };
+
+(function pinGate() {
+  const PIN = "111", KEY = "timecalc.pinOK";
+  let ok = false; try { ok = localStorage.getItem(KEY) === "1"; } catch (e) {}
+  if (ok) { start(); return; }
+  const gate = $("gate"); gate.hidden = false;
+  let typed = ""; const dots = [...document.querySelectorAll("#dots .dot")], msg = $("gate-msg");
+  const draw = () => dots.forEach((d, i) => d.classList.toggle("on", i < typed.length));
+  function pin(k) {
+    if (k === "back") { typed = typed.slice(0, -1); return draw(); }
+    if (typed.length >= 3) return; typed += k; draw();
+    if (typed.length < 3) return;
+    if (typed === PIN) { try { localStorage.setItem(KEY, "1"); } catch (e) {} gate.hidden = true; start(); }
+    else { msg.textContent = "PIN 唔啱，再試。"; msg.classList.add("bad"); const b = $("dots"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); setTimeout(() => { typed = ""; draw(); }, 350); }
+  }
+  $("pin-keys").addEventListener("click", e => { const b = e.target.closest("button[data-pin]"); if (b) pin(b.dataset.pin); });
 })();
 
-render();
-
-// Exposed for a quick self-check in the console.
-window.__timecalc = { parseEntry, evaluate, fmt };
+function start() {
+  route();
+  document.addEventListener("keydown", e => {
+    if (!$("view-calc").classList.contains("active")) return;
+    if ($("modal-bg").classList.contains("show")) return;
+    const map = { Enter: "=", "=": "=", "+": "+", "-": "-", Backspace: "back", Escape: "clear", h: "h", H: "h", m: "m", M: "m" };
+    if (/^\d$/.test(e.key)) { cPress(e.key); e.preventDefault(); }
+    else if (map[e.key]) { cPress(map[e.key]); e.preventDefault(); }
+  });
+}
+window.__ot = { cycleStartFor, openingFor, closingFor, parseHM, hm, addDays, daysBetween };
 </script>
 </body>
 </html>
