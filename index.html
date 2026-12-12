@@ -252,7 +252,7 @@ button.row:active, .row.tap:active { background: var(--fill3); }
 
 /* 計算機 */
 #calc { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 16px 14px; }
-.tape { flex: 1 1 auto; min-height: 30px; overflow-y: auto; display: flex; flex-direction: column; justify-content: flex-start; gap: 12px; padding: 4px 6px; }
+.tape { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: flex-start; gap: 12px; padding: 4px 6px; }
 .tape > :first-child { margin-top: auto; }
 .record { text-align: right; }
 .record .expr { color: var(--label2); font-size: 15px; }
@@ -260,9 +260,11 @@ button.row:active, .row.tap:active { background: var(--fill3); }
 .record .res { font-size: 19px; font-weight: 500; }
 .hint { color: var(--label2); font-size: 15px; line-height: 1.55; text-align: left; background: var(--kp-tile); border-radius: 12px; padding: 12px 14px; }
 .hint b { color: var(--label); font-weight: 600; }
-.display { padding: 4px 8px 12px; text-align: right; }
+.display { flex: none; padding: 4px 8px 12px; text-align: right; }
+#calc .keys { flex: none; }
 .display .expr { color: var(--label2); min-height: 1.3em; font-size: 17px; overflow-wrap: anywhere; }
-.display .main { font-size: clamp(2.8rem, 15vw, 4.4rem); font-weight: 300; line-height: 1.08; overflow-wrap: anywhere; }
+.display .main { font-size: clamp(2.8rem, 15vw, 4.4rem); font-weight: 300; line-height: 1.08; white-space: nowrap; overflow: hidden; }
+.display .expr { max-height: 2.6em; overflow: hidden; }
 .display .err { color: var(--red); font-size: 13px; min-height: 1.2em; }
 
 /* 超時紀錄 */
@@ -859,7 +861,7 @@ const GoogleDriveSync = (() => {
 </script>
 <script>
 /* ================= App：時間計算機 ================= */
-const APP_VERSION = "2.3.1";
+const APP_VERSION = "2.3.2";
 /* Google 雲端儲存：喺 Google Cloud 建立「網頁應用程式」OAuth 用戶端 ID 之後貼喺下面（步驟睇 README.md）。
    亦可以暫時喺 App 嘅「設定 › Google 設定（進階）」度貼。 */
 const GOOGLE_CLIENT_ID = "";
@@ -1041,6 +1043,14 @@ function cExpr() { const parts = calc.elements.map(e => e.v ? fmt(e.v) : (e.op =
 function cDisplay() { if (calc.entry) return entryText(); if (calc.showingResult && calc.last) return fmt(calc.last); const l = calc.elements.at(-1); if (l && l.v) return fmt(l.v); return "0"; }
 async function cCopy() { const btn = document.querySelector('[data-key="copy"]'); try { await navigator.clipboard.writeText(cDisplay()); btn.textContent = "已複製"; } catch (e) { btn.textContent = "唔到"; } setTimeout(() => { btn.textContent = "複製"; }, 1100); }
 let lastSig = "";
+/* 結果太長就縮細字，永遠一行，唔會推低數字鍵 */
+function fitMain() {
+  const el = $("main"); el.style.fontSize = "";
+  const max = parseFloat(getComputedStyle(el).fontSize), w = el.clientWidth;
+  if (!w || el.scrollWidth <= w) return;
+  el.style.fontSize = Math.max(18, Math.floor(max * w / el.scrollWidth)) + "px";
+}
+window.addEventListener("resize", () => { if ($("view-calc").classList.contains("active")) fitMain(); });
 function renderTape() {
   const tape = $("tape"); tape.replaceChildren();
   const list = calc.history.filter(r => (r.m || "time") === cmode);
@@ -1064,6 +1074,7 @@ function renderCalc() {
   const s = cmode === "std";
   $("expr").textContent = s ? sExpr() : cExpr();
   $("main").textContent = s ? sDisplay() : cDisplay();
+  fitMain();
   $("error").textContent = s ? std.error : calc.error;
   const sig = cmode + ":" + calc.history.length;
   if (sig !== lastSig) { lastSig = sig; renderTape(); }
