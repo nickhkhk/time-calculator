@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>私隱政策 · 時間計算機</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+  :root { color-scheme: light dark; --bg:#F2F2F7; --card:#fff; --label:#000; --label2:rgba(60,60,67,.6); --tint:#FF9500; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#000; --card:#1C1C1E; --label:#fff; --label2:rgba(235,235,245,.6); --tint:#FF9F0A; } }
+  body { margin:0; background:var(--bg); color:var(--label); font:17px/1.55 -apple-system,BlinkMacSystemFont,"PingFang HK","Noto Sans TC",system-ui,sans-serif; }
+  main { max-width:680px; margin:0 auto; padding:calc(env(safe-area-inset-top) + 24px) 16px 48px; }
+  h1 { font-size:34px; margin:0 0 4px; }
+  .date { color:var(--label2); font-size:15px; margin-bottom:22px; }
+  section { background:var(--card); border-radius:12px; padding:14px 18px; margin-bottom:16px; }
+  h2 { font-size:17px; margin:0 0 6px; }
+  p, li { margin:6px 0; }
+  ul { padding-left:20px; margin:6px 0; }
+  a { color:var(--tint); }
+  .en { color:var(--label2); font-size:15px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>私隱政策</h1>
+  <div class="date">時間計算機 · 更新日期：2026 年 12 月 12 日</div>
+
+  <section>
+    <h2>簡單講</h2>
+    <p>呢個 App 冇自己嘅伺服器，唔會收集、出售或者分享你嘅資料。你嘅紀錄只會存喺你自己部機，或者（如果你揀連接）你自己嘅 Google Drive。</p>
+  </section>
+
+  <section>
+    <h2>資料存喺邊</h2>
+    <ul>
+      <li><b>你部機：</b>紀錄、設定同計算紀錄存喺你瀏覽器嘅本機儲存（localStorage）。清除瀏覽器資料會刪走佢哋。</li>
+      <li><b>你嘅 Google Drive（自選）：</b>你連接 Google 帳戶之後，App 會喺你自己嘅 Google Drive 建立同更新一個檔案「時間計算機-超時記錄.json」。</li>
+      <li><b>你匯出嘅檔案：</b>由你自己保管。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Google 帳戶</h2>
+    <ul>
+      <li>App 只要求 <code>drive.file</code> 權限：只可以睇同改佢自己建立嘅檔案，睇唔到你 Google Drive 其他檔案。</li>
+      <li>App 會讀你嘅 Google 名同電郵，只係用嚟喺設定顯示你連接咗邊個帳戶。</li>
+      <li>登入憑證（access token）只存喺你部機，大約一個鐘後失效；App 唔會將佢傳去任何其他地方。</li>
+      <li>你隨時可以喺 App「設定 › Google Drive › 中斷連接」，或者喺 <a href="https://myaccount.google.com/permissions" rel="noopener">Google 帳戶權限頁</a> 撤銷。Google Drive 入面個檔案會保留，你可以自己刪。</li>
+      <li>App 使用從 Google API 收到嘅資料，會遵守 <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>，包括 Limited Use 要求。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>冇追蹤</h2>
+    <p>App 冇廣告、冇分析工具、冇 cookie 追蹤。網站寄存服務（Netlify）可能會為咗運作同保安保留一般嘅連線紀錄（例如 IP 地址）。</p>
+  </section>
+
+  <section>
+    <h2>聯絡</h2>
+    <p>有問題可以喺 <a href="https://github.com/nickhkhk/time-calculator/issues" rel="noopener">GitHub 專案頁</a> 留言。</p>
+  </section>
+
+  <section class="en">
+    <h2>English summary</h2>
+    <p>This app has no server and does not collect, sell or share your data. Your records stay in your browser's local storage, and—only if you choose to connect—in a single file the app creates in your own Google Drive, using the <code>drive.file</code> scope (the app can only access files it created). Your Google name and email are used only to show which account is connected. Tokens stay on your device. Use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. You can disconnect in Settings or at myaccount.google.com/permissions. No ads, analytics or tracking. Contact: GitHub issues page above.</p>
+  </section>
+
+  <p><a href="./">← 返去時間計算機</a></p>
+</main>
+</body>
+</html>

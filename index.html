@@ -3,310 +3,796 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="時間計算機">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <title>時間計算機</title>
+<script>try { var t = localStorage.getItem("timecalc.theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <style>
-  :root {
-    --bg: #000000;
-    --display: #000000;
-    --key-fn: #a5a5a5;
-    --key-fn-text: #000000;
-    --key-op: #ff9f0a;
-    --key-op-text: #ffffff;
-    --key-num: #333333;
-    --key-num-text: #ffffff;
-    --text: #ffffff;
-    --muted: #8a8a8e;
-    --faint: #5a5a5e;
-    --accent: #ff9f0a;
-    --card: #1c1c1e;
-    --card2: #2c2c2e;
-    --line: #38383a;
-    --good: #30d158;
-    --bad: #ff453a;
-    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans TC", "PingFang TC", system-ui, sans-serif;
+/* ==== IOSWebUIKit v1 — iOS 風格網頁介面（淺色／深色自動） ====
+   通用：顏色、導覽列、大標題、分頁列、分組清單、開關、步進器、分段控制、底部表單、動作表、提示。
+   <html data-theme="light|dark"> 可以強制外觀；冇就跟系統。用法見 Modules/IOSWebUIKit/README.md */
+:root {
+  color-scheme: light dark;
+  --tint: #FF9500;
+  --blue: #007AFF; --green: #34C759; --red: #FF3B30; --orange: #FF9500; --yellow: #FFCC00;
+  --purple: #AF52DE; --pink: #FF2D55; --indigo: #5856D6; --teal: #30B0C7; --gray: #8E8E93;
+  --bg: #F2F2F7; --bg2: #FFFFFF; --bg3: #F2F2F7;
+  --label: #000000; --label2: rgba(60,60,67,.6); --label3: rgba(60,60,67,.3);
+  --sep: rgba(60,60,67,.29); --fill: rgba(120,120,128,.2); --fill2: rgba(120,120,128,.16); --fill3: rgba(118,118,128,.12);
+  --chrome: rgba(249,249,249,.9); --chrome-line: rgba(0,0,0,.2);
+  --seg-on: #FFFFFF; --seg-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04);
+  --sheet-bg: #F2F2F7; --dim: rgba(0,0,0,.4);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "PingFang TC", "Noto Sans TC", "Noto Sans HK", system-ui, sans-serif;
+  --safe-t: env(safe-area-inset-top); --safe-b: env(safe-area-inset-bottom);
+  --tab-h: 50px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --tint: #FF9F0A;
+  --blue: #0A84FF; --green: #30D158; --red: #FF453A; --orange: #FF9F0A; --yellow: #FFD60A;
+  --purple: #BF5AF2; --pink: #FF375F; --indigo: #5E5CE6; --teal: #40C8E0; --gray: #8E8E93;
+  --bg: #000000; --bg2: #1C1C1E; --bg3: #2C2C2E;
+  --label: #FFFFFF; --label2: rgba(235,235,245,.6); --label3: rgba(235,235,245,.3);
+  --sep: rgba(84,84,88,.65); --fill: rgba(120,120,128,.36); --fill2: rgba(120,120,128,.32); --fill3: rgba(118,118,128,.24);
+  --chrome: rgba(22,22,24,.88); --chrome-line: rgba(255,255,255,.16);
+  --seg-on: #636366; --seg-shadow: none;
+  --sheet-bg: #1C1C1E; --dim: rgba(0,0,0,.55);
+}
+:root[data-theme="light"] { color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
+    --tint: #FF9F0A;
+    --blue: #0A84FF; --green: #30D158; --red: #FF453A; --orange: #FF9F0A; --yellow: #FFD60A;
+    --purple: #BF5AF2; --pink: #FF375F; --indigo: #5E5CE6; --teal: #40C8E0; --gray: #8E8E93;
+    --bg: #000000; --bg2: #1C1C1E; --bg3: #2C2C2E;
+    --label: #FFFFFF; --label2: rgba(235,235,245,.6); --label3: rgba(235,235,245,.3);
+    --sep: rgba(84,84,88,.65); --fill: rgba(120,120,128,.36); --fill2: rgba(120,120,128,.32); --fill3: rgba(118,118,128,.24);
+    --chrome: rgba(22,22,24,.88); --chrome-line: rgba(255,255,255,.16);
+    --seg-on: #636366; --seg-shadow: none;
+    --sheet-bg: #1C1C1E; --dim: rgba(0,0,0,.55);
   }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; margin: 0; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font);
-    overflow: hidden;
-  }
-  .view { display: none; height: 100%; }
-  .view.active { display: flex; flex-direction: column; }
+}
 
-  /* ---------------- Calculator (iOS style) ---------------- */
-  #calc {
-    max-width: 440px;
-    margin: 0 auto;
-    width: 100%;
-    padding: max(env(safe-area-inset-top), 8px) 14px calc(env(safe-area-inset-bottom) + 14px);
-  }
-  .topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 44px;
-    gap: 10px;
-  }
-  .topbar .title { font-size: 1.05rem; font-weight: 600; color: var(--text); }
-  .pill-btn {
-    font: inherit;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: #000;
-    background: var(--accent);
-    border: none;
-    border-radius: 999px;
-    padding: 8px 14px;
-    cursor: pointer;
-  }
-  .ghost-btn {
-    font: inherit;
-    font-size: 0.95rem;
-    color: var(--accent);
-    background: none;
-    border: none;
-    padding: 8px 4px;
-    cursor: pointer;
-  }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--label); font-family: var(--font); font-size: 17px; line-height: 1.3;
+  -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; overflow: hidden; }
+button { font: inherit; color: inherit; }
+.ico { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.ico .f { fill: currentColor; stroke: none; }
+.num { font-variant-numeric: tabular-nums; }
+.hidden { display: none !important; }
 
-  .tape {
-    flex: 1 1 auto;
-    min-height: 40px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: 10px;
-    padding: 6px 6px 2px;
-  }
-  .record { text-align: right; display: flex; flex-direction: column; gap: 1px; }
-  .record .expr { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
-  .record .step { color: var(--faint); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-  .record .res { color: var(--text); font-size: 1.1rem; font-weight: 500; font-variant-numeric: tabular-nums; }
-  .hint { color: var(--muted); font-size: 0.85rem; line-height: 1.6; text-align: left; }
-  .hint b { color: #fff; font-weight: 600; }
+/* ---- 頁面＋導覽列 ---- */
+.view { position: fixed; inset: 0 0 calc(var(--tab-h) + var(--safe-b)) 0; display: none; flex-direction: column; background: var(--bg); }
+.view.active { display: flex; }
+.scroll { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: 28px; }
+.nav { position: relative; z-index: 3; flex: none; padding-top: var(--safe-t); background: transparent; transition: background .2s; }
+.nav-row { height: 44px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 8px; }
+.nav-title { font-size: 17px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .15s; }
+.nav-l { justify-self: start; display: flex; gap: 4px; }
+.nav-r { justify-self: end; display: flex; gap: 4px; align-items: center; }
+.nav.solid, .nav.scrolled { background: var(--chrome); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 .5px 0 var(--chrome-line); }
+.nav.large .nav-title { opacity: 0; }
+.nav.large.scrolled .nav-title { opacity: 1; }
+.large-title { font-size: 34px; font-weight: 700; letter-spacing: .01em; margin: 2px 16px 10px; }
+.bar-btn { display: inline-flex; align-items: center; gap: 4px; min-width: 44px; height: 44px; justify-content: center; padding: 0 8px;
+  background: none; border: 0; color: var(--tint); font-size: 17px; cursor: pointer; border-radius: 10px; }
+.bar-btn .ico { font-size: 22px; }
+.bar-btn:active { opacity: .4; }
+.bar-btn.bold { font-weight: 600; }
 
-  .display {
-    padding: 6px 10px 10px;
-    text-align: right;
-  }
-  .display .expr { color: var(--muted); min-height: 1.3em; font-size: 1rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .display .main { font-size: clamp(2.6rem, 15vw, 4rem); font-weight: 300; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .display .err { color: var(--bad); font-size: 0.82rem; min-height: 1.1em; }
+/* ---- 分頁列 ---- */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; padding-bottom: var(--safe-b);
+  background: var(--chrome); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 -.5px 0 var(--chrome-line); }
+.tabbar button { flex: 1 1 0; min-width: 0; height: var(--tab-h); background: none; border: 0; color: var(--gray); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 0 0; position: relative; }
+.tabbar .ico { font-size: 26px; }
+.tabbar .lb { font-size: 10px; font-weight: 500; white-space: nowrap; letter-spacing: -.01em; }
+.tabbar button.on { color: var(--tint); }
+.tabbar .dot { position: absolute; top: 5px; left: calc(50% + 9px); width: 9px; height: 9px; border-radius: 50%; background: var(--red); border: 1.5px solid var(--bg2); }
 
-  .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; }
-  .key {
-    border: none;
-    border-radius: 999px;
-    aspect-ratio: 1 / 1;
-    font-size: clamp(1.5rem, 7vw, 2rem);
-    font-weight: 400;
-    color: var(--key-num-text);
-    background: var(--key-num);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: filter .12s;
-    user-select: none;
-  }
-  .key:active { filter: brightness(1.4); }
-  .key.fn { background: var(--key-fn); color: var(--key-fn-text); font-weight: 500; }
-  .key.op { background: var(--key-op); color: var(--key-op-text); font-weight: 500; }
-  .key.unit { font-size: clamp(1.1rem, 5vw, 1.4rem); }
-  .key.wide { aspect-ratio: auto; grid-column: span 2; border-radius: 999px; justify-content: flex-start; padding-left: 10%; }
+/* ---- 分組清單（inset grouped） ---- */
+.section { margin: 0 16px 24px; }
+.section-h { font-size: 13px; color: var(--label2); text-transform: uppercase; padding: 0 16px 7px; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+.section-h .bar-btn { height: auto; min-width: 0; padding: 0; font-size: 15px; text-transform: none; }
+.section-f { font-size: 13px; color: var(--label2); padding: 7px 16px 0; line-height: 1.4; }
+.group { background: var(--bg2); border-radius: 10px; overflow: hidden; }
+.row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 16px; width: 100%;
+  background: none; border: 0; text-align: left; color: var(--label); font-size: 17px; }
+.row + .row::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; height: .5px; background: var(--sep); }
+.group.icons .row + .row::before { left: 57px; }
+button.row { cursor: pointer; }
+.rows { display: contents; }
+.group .rows > .row::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; height: .5px; background: var(--sep); }
+.group.icons .rows > .row::before { left: 57px; }
+button.row:active, .row.tap:active { background: var(--fill3); }
+.row .main { flex: 1 1 auto; min-width: 0; }
+.row .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .sub { font-size: 13px; color: var(--label2); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .v { color: var(--label2); white-space: nowrap; flex: none; text-align: right; }
+.row .chev { color: var(--label3); font-size: 14px; stroke-width: 2.6; }
+.row.center { justify-content: center; color: var(--tint); }
+.row.danger { justify-content: center; color: var(--red); }
+.row.tintext { color: var(--tint); }
+.row input:not([type=checkbox]), .row select { font: inherit; font-size: 17px; color: var(--label2); background: none; border: 0; outline: none;
+  text-align: right; padding: 4px 0; min-width: 0; width: 46%; flex: none; -webkit-appearance: none; appearance: none; }
+.row input:focus { color: var(--label); }
+.row input[type=date] { width: auto; min-height: 34px; padding: 4px 10px; border-radius: 8px; background: var(--fill3); color: var(--label); }
+.row input::placeholder { color: var(--label3); }
+.badge { width: 29px; height: 29px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; color: #fff; flex: none; background: var(--gray); }
+.badge .ico { font-size: 18px; stroke-width: 2; }
+.badge.sm { width: 22px; height: 22px; border-radius: 6px; }
+.badge.sm .ico { font-size: 14px; }
 
-  /* ---------------- Overtime tracker ---------------- */
-  #ot { max-width: 680px; margin: 0 auto; width: 100%; }
-  .ot-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: max(env(safe-area-inset-top), 8px) 14px 8px;
-    border-bottom: 1px solid var(--line);
-  }
-  .ot-head .title { font-size: 1.1rem; font-weight: 700; }
-  .ot-head .actions { display: flex; gap: 2px; }
-  .icon-btn { font: inherit; font-size: 1.2rem; background: none; border: none; color: var(--accent); padding: 8px; cursor: pointer; border-radius: 10px; }
-  .ot-body { flex: 1 1 auto; overflow-y: auto; padding: 12px 14px calc(env(safe-area-inset-bottom) + 90px); }
+/* ---- 開關 ---- */
+.sw { position: relative; width: 51px; height: 31px; flex: none; }
+.sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.sw span { position: absolute; inset: 0; border-radius: 31px; background: var(--fill); transition: background .2s; }
+.sw span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff;
+  box-shadow: 0 3px 8px rgba(0,0,0,.15), 0 3px 1px rgba(0,0,0,.06); transition: transform .2s; }
+.sw input:checked + span { background: var(--green); }
+.sw input:checked + span::after { transform: translateX(20px); }
 
-  .cycle-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-  .cycle-nav select { flex: 1; font: inherit; font-size: 0.95rem; color: var(--text); background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-  .nav-arrow { font-size: 1.2rem; background: var(--card2); border: 1px solid var(--line); color: var(--text); border-radius: 12px; width: 44px; height: 44px; cursor: pointer; }
-  .nav-arrow:disabled { opacity: .35; }
+/* ---- 步進器、分段控制 ---- */
+.stepper { display: inline-flex; background: var(--fill3); border-radius: 8px; flex: none; }
+.stepper button { width: 46px; height: 32px; border: 0; background: none; color: var(--label); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.stepper button + button { box-shadow: -.5px 0 0 var(--sep); }
+.stepper button:disabled { color: var(--label3); }
+.stepper .ico { font-size: 16px; stroke-width: 2.2; }
+.seg { display: flex; background: var(--fill3); border-radius: 9px; padding: 2px; gap: 2px; width: 100%; }
+.seg button { flex: 1 1 0; border: 0; background: none; border-radius: 7px; padding: 6px 4px; font-size: 13px; font-weight: 500; color: var(--label); cursor: pointer; min-height: 30px; }
+.seg button.on { background: var(--seg-on); box-shadow: var(--seg-shadow); font-weight: 600; }
 
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
-  .card h3 { margin: 0 0 8px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
-  .card .big { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .card .flow { margin-top: 6px; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.5; }
-  .card.acc { border-color: #2d5a53; }
-  .card.paid { border-color: #6b5325; }
-  .card.train { border-color: #3a4a7a; }
-  .card.leave { border-color: #5a2d4a; }
-  .pos { color: var(--good); }
-  .neg { color: var(--bad); }
+/* ---- 按鈕 ---- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 12px; min-height: 50px; padding: 0 16px;
+  font-size: 17px; font-weight: 600; cursor: pointer; background: var(--tint); color: #fff; }
+.btn:active { filter: brightness(.88); }
+.btn.tinted { background: color-mix(in srgb, var(--c, var(--tint)) 16%, transparent); color: var(--c, var(--tint)); }
+.btn.gray { background: var(--fill3); color: var(--label); }
+.btn .ico { font-size: 20px; stroke-width: 2.2; }
 
-  .section-title { font-size: 0.95rem; font-weight: 700; margin: 18px 2px 8px; display: flex; justify-content: space-between; align-items: center; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
-  th, td { padding: 9px 10px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--line); }
-  th { color: var(--muted); font-weight: 600; font-size: 0.78rem; position: sticky; top: 0; background: var(--card); }
-  td.date, th.date { text-align: left; }
-  tr:last-child td { border-bottom: none; }
-  tr.entry { cursor: pointer; }
-  tr.entry:active { background: var(--card2); }
-  .empty { color: var(--muted); text-align: center; padding: 18px; font-size: 0.9rem; }
-  .note-cell { color: var(--muted); max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+/* ---- 底部表單（sheet） ---- */
+.sheet-bg { position: fixed; inset: 0; z-index: 40; background: var(--dim); display: flex; align-items: flex-end; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity .25s; }
+.sheet-bg.show { opacity: 1; pointer-events: auto; }
+.sheet { width: 100%; max-width: 640px; max-height: calc(100% - var(--safe-t) - 12px); background: var(--sheet-bg); border-radius: 12px 12px 0 0;
+  display: flex; flex-direction: column; transform: translateY(100%); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+.sheet-bg.show .sheet { transform: none; }
+.sheet .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--fill); margin: 6px auto 0; flex: none; }
+.sheet .nav-row { flex: none; }
+.sheet .scroll { padding: 8px 0 calc(var(--safe-b) + 20px); }
 
-  .fab {
-    position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: calc(env(safe-area-inset-bottom) + 18px);
-    background: var(--accent); color: #000; font: inherit; font-weight: 700; font-size: 1rem;
-    border: none; border-radius: 999px; padding: 14px 26px; cursor: pointer;
-    box-shadow: 0 6px 20px rgba(0,0,0,.5); z-index: 5;
-  }
+/* ---- 動作表（action sheet） ---- */
+.as-bg { position: fixed; inset: 0; z-index: 60; background: var(--dim); display: flex; align-items: flex-end; justify-content: center;
+  padding: 0 8px calc(var(--safe-b) + 8px); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.as-bg.show { opacity: 1; pointer-events: auto; }
+.as { width: 100%; max-width: 420px; transform: translateY(30px); transition: transform .25s; }
+.as-bg.show .as { transform: none; }
+.as .grp { background: var(--chrome); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); border-radius: 14px; overflow: hidden; margin-bottom: 8px; }
+.as .hd { padding: 14px 16px; text-align: center; color: var(--label2); font-size: 13px; line-height: 1.4; white-space: pre-line; }
+.as .hd b { display: block; font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.as button { display: block; width: 100%; min-height: 57px; border: 0; background: none; color: var(--blue); font-size: 20px; cursor: pointer;
+  border-top: .5px solid var(--sep); }
+.as .grp > button:first-child { border-top: 0; }
+.as button.destructive { color: var(--red); }
+.as button.cancel { font-weight: 600; background: var(--bg2); border-radius: 14px; border: 0; }
+.as button:active { background: var(--fill3); }
+.as button small { display: block; font-size: 13px; color: var(--label2); margin-top: 2px; }
 
-  details.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px; margin-top: 14px; }
-  details.panel summary { cursor: pointer; font-weight: 600; padding: 10px 0; list-style: none; }
-  details.panel summary::-webkit-details-marker { display: none; }
-  details.panel summary::before { content: "▸ "; color: var(--muted); }
-  details.panel[open] summary::before { content: "▾ "; }
-  .field { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
-  .field:first-of-type { border-top: none; }
-  .field label { font-size: 0.9rem; color: var(--muted); }
-  .field input, .field select { font: inherit; font-size: 0.95rem; color: var(--text); background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; width: 46%; text-align: right; }
-  .panel .help { padding: 8px 0 12px; }
+/* ---- 提示（HUD） ---- */
+.toast { position: fixed; left: 0; right: 0; margin: 0 auto; width: fit-content; top: calc(var(--safe-t) + 10px); z-index: 80; transform: translateY(-30px); opacity: 0; pointer-events: none;
+  background: var(--chrome); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--label);
+  box-shadow: 0 6px 24px rgba(0,0,0,.18), 0 0 0 .5px var(--chrome-line); padding: 11px 18px; border-radius: 22px;
+  font-size: 15px; font-weight: 600; max-width: calc(100% - 32px); text-align: center; transition: transform .25s, opacity .25s;
+  display: flex; align-items: center; gap: 8px; }
+.toast.show { opacity: 1; transform: none; }
+.toast .ico { font-size: 20px; flex: none; }
 
-  /* Modal (entry form) */
-  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: flex-end; justify-content: center; z-index: 20; }
-  .modal-bg.show { display: flex; }
-  .modal {
-    background: #1c1c1e; width: 100%; max-width: 680px;
-    border-radius: 20px 20px 0 0; padding: 18px 18px calc(env(safe-area-inset-bottom) + 18px);
-    max-height: 92%; overflow-y: auto;
-  }
-  .modal h2 { margin: 0 0 4px; font-size: 1.1rem; }
-  .modal .sub { color: var(--muted); font-size: 0.82rem; margin-bottom: 12px; }
-  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-  .inp { display: flex; flex-direction: column; gap: 4px; }
-  .inp span { font-size: 0.75rem; color: var(--muted); }
-  .inp input, .modal input, .modal select { font: inherit; font-size: 1rem; color: var(--text); background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center; }
-  .modal .full { width: 100%; margin-bottom: 8px; }
-  .toggle-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; }
-  .toggle-row input { width: auto; }
-  .seg { display: flex; gap: 6px; margin-bottom: 8px; }
-  .seg button { flex: 1; font: inherit; padding: 9px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--text); cursor: pointer; }
-  .seg button.on { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
-  .modal-actions { display: flex; gap: 10px; margin-top: 12px; }
-  .modal-actions button { flex: 1; font: inherit; font-size: 1rem; font-weight: 600; padding: 13px; border-radius: 12px; border: none; cursor: pointer; }
-  .btn-primary { background: var(--accent); color: #000; }
-  .btn-secondary { background: var(--card2); color: var(--text); }
-  .btn-danger { background: none; color: var(--bad); border: 1px solid var(--bad) !important; }
-  .hidden { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .sheet, .as, .toast, .sheet-bg, .as-bg, .sw span::after { transition: none; } }
+/* ==== end IOSWebUIKit css ==== */
 
-  /* PIN gate */
-  .gate { position: fixed; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; z-index: 50; }
-  .gate[hidden] { display: none; }
-  .gate h2 { margin: 0; font-size: 1.1rem; font-weight: 600; }
-  .gate p { margin: 0; color: var(--muted); font-size: 0.85rem; min-height: 1.2em; text-align: center; }
-  .gate p.bad { color: var(--bad); }
-  .dots { display: flex; gap: 11px; }
-  .dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid #fff; }
-  .dot.on { background: #fff; }
-  .gate .keys { width: 100%; max-width: 280px; grid-template-columns: repeat(3, 1fr); }
-  .shake { animation: shake .35s; }
-  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
-  @media (prefers-reduced-motion: reduce) { .shake, .key { animation: none; transition: none; } }
+/* ================= App：時間計算機 ================= */
+:root { --kp-bg: #FFFFFF; --kp-tile: #F2F2F7; --key-num: #E5E5EA; --key-num-t: #000; --key-fn: #D1D1D6; --key-fn-t: #000; --key-press: brightness(.86);
+  --c-acc: var(--blue); --c-paid: var(--green); --c-train: var(--purple); --c-leave: var(--pink); }
+:root[data-theme="dark"] { --kp-bg: #000; --kp-tile: #1C1C1E; --key-num: #333335; --key-num-t: #fff; --key-fn: #A5A5A5; --key-fn-t: #000; --key-press: brightness(1.35); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --kp-bg: #000; --kp-tile: #1C1C1E; --key-num: #333335; --key-num-t: #fff; --key-fn: #A5A5A5; --key-fn-t: #000; --key-press: brightness(1.35); } }
+
+.view.kp { background: var(--kp-bg); }
+.kp .group { background: var(--kp-tile); }
+.wrap { width: 100%; max-width: 460px; margin: 0 auto; }
+
+/* 數字鍵（iOS 計算機風格） */
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.key { border: 0; border-radius: 999px; height: var(--kh, clamp(46px, min(18vw, 8.6vh), 80px)); font-size: clamp(1.5rem, 7.4vw, 2.05rem);
+  background: var(--key-num); color: var(--key-num-t); display: flex; align-items: center; justify-content: center; cursor: pointer;
+  user-select: none; -webkit-user-select: none; transition: filter .1s; font-weight: 400; padding: 0; }
+.key:active { filter: var(--key-press); }
+.key.fn { background: var(--key-fn); color: var(--key-fn-t); font-weight: 500; }
+.key.op { background: var(--orange); color: #fff; font-weight: 500; }
+.key.unit { font-size: clamp(1.15rem, 5.4vw, 1.5rem); }
+.key.small { font-size: clamp(1rem, 4.4vw, 1.2rem); }
+.key.wide { grid-column: span 2; justify-content: flex-start; padding-left: 11%; }
+.key .ico { font-size: .95em; stroke-width: 1.9; }
+
+/* 入超時紀錄（主頁） */
+.add-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px 16px 12px; }
+.date-row { min-height: 58px; }
+.date-row .t { font-weight: 600; }
+.date-row input[type=date] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; z-index: 1; cursor: pointer; padding: 0; margin: 0; }
+.today-btn { position: relative; z-index: 2; border: 0; background: color-mix(in srgb, var(--tint) 16%, transparent); color: var(--tint); font-size: 15px; font-weight: 600; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.cap { display: flex; justify-content: space-between; font-size: 13px; color: var(--label2); padding: 0 4px; margin-bottom: -4px; }
+.parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.part { text-align: left; background: var(--kp-tile); border: 2px solid transparent; border-radius: 14px; padding: 9px 10px 8px; cursor: pointer; color: var(--label); min-width: 0; }
+.part .ph { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--label2); white-space: nowrap; overflow: hidden; }
+.part .pv { font-size: clamp(1.25rem, 5.6vw, 1.5rem); font-weight: 600; margin-top: 5px; }
+.part.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 13%, var(--kp-tile)); }
+.part.on .ph { color: var(--c); font-weight: 600; }
+.add-disp { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-end; text-align: right; padding: 0 6px; min-height: 70px; }
+.add-disp .to { font-size: 15px; color: var(--label2); }
+.add-disp .to b { color: var(--c); }
+.add-disp .amt { font-size: clamp(2.4rem, 12vw, 3.3rem); font-weight: 300; line-height: 1.12; }
+.add-disp .pre { font-size: 13px; color: var(--label2); min-height: 1.3em; }
+#add-keys { --kh: clamp(40px, min(14.5vw, 6.7vh), 64px); gap: 10px; }
+#add-keys .key { font-size: clamp(1.3rem, 6.2vw, 1.75rem); }
+#add-keys .key.unit { font-size: clamp(1.1rem, 5vw, 1.4rem); }
+.acts { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+.acts .btn { min-height: 48px; padding: 0 6px; }
+
+/* 計算機 */
+#calc { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 16px 14px; }
+.tape { flex: 1 1 auto; min-height: 30px; overflow-y: auto; display: flex; flex-direction: column; justify-content: flex-start; gap: 12px; padding: 4px 6px; }
+.tape > :first-child { margin-top: auto; }
+.record { text-align: right; }
+.record .expr { color: var(--label2); font-size: 15px; }
+.record .step { color: var(--label3); font-size: 12px; }
+.record .res { font-size: 19px; font-weight: 500; }
+.hint { color: var(--label2); font-size: 15px; line-height: 1.55; text-align: left; background: var(--kp-tile); border-radius: 12px; padding: 12px 14px; }
+.hint b { color: var(--label); font-weight: 600; }
+.display { padding: 4px 8px 12px; text-align: right; }
+.display .expr { color: var(--label2); min-height: 1.3em; font-size: 17px; overflow-wrap: anywhere; }
+.display .main { font-size: clamp(2.8rem, 15vw, 4.4rem); font-weight: 300; line-height: 1.08; overflow-wrap: anywhere; }
+.display .err { color: var(--red); font-size: 13px; min-height: 1.2em; }
+
+/* 超時紀錄 */
+.cyc-switch { display: flex; align-items: center; gap: 8px; margin: 0 16px 10px; }
+.round-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--bg2); color: var(--tint); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+.round-btn .ico { font-size: 20px; stroke-width: 2.4; }
+.round-btn:disabled { color: var(--label3); }
+.cyc-mid { position: relative; flex: 1 1 auto; min-width: 0; background: var(--bg2); border-radius: 12px; padding: 8px 34px 8px 14px; }
+.cyc-mid .n { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.cyc-mid .r { font-size: 13px; color: var(--label2); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cyc-mid .pick { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--label3); font-size: 18px; }
+.cyc-mid select { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; font-size: 16px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--tint); background: color-mix(in srgb, var(--tint) 15%, transparent); border-radius: 6px; padding: 1px 6px; }
+.progress { margin: 0 16px 14px; }
+.progress .bar { height: 4px; border-radius: 2px; background: var(--fill3); overflow: hidden; }
+.progress .bar i { display: block; height: 100%; background: var(--tint); border-radius: 2px; }
+.progress .lbl { display: flex; justify-content: space-between; font-size: 12px; color: var(--label2); margin-top: 5px; }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 16px 24px; }
+.card { background: var(--bg2); border-radius: 12px; padding: 11px 12px 12px; min-width: 0; }
+.card-h { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--label2); white-space: nowrap; overflow: hidden; }
+.card-v { font-size: 28px; font-weight: 600; margin-top: 6px; letter-spacing: -.01em; }
+.card-v small { font-size: 13px; font-weight: 500; color: var(--label2); margin-left: 4px; }
+.card-f { font-size: 12px; color: var(--label2); margin-top: 3px; line-height: 1.35; }
+.card-f2 { font-size: 12px; color: var(--c); margin-top: 2px; font-weight: 500; }
+.neg { color: var(--red); }
+.rec .t .wd { color: var(--label2); font-size: 15px; margin-left: 4px; }
+.chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 58%; }
+.chip { font-size: 13px; font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+.cyc-bal { font-size: 13px; line-height: 1.35; }
+.empty-row { justify-content: center; color: var(--label2); font-size: 15px; min-height: 60px; }
+
+/* 設定 */
+.row .unit { color: var(--label2); margin-left: -6px; }
+.row input.note { width: 100%; text-align: left; color: var(--label); }
+.row .v.ok { color: var(--green); }
+.row .v.warn { color: var(--orange); }
+.row .v.bad { color: var(--red); }
+.row select.pick { width: auto; color: var(--label2); padding-right: 2px; }
+.steps { margin: 0; padding: 0 0 0 20px; font-size: 15px; line-height: 1.55; }
+.steps li { margin-bottom: 8px; }
+.steps code { font-size: 13px; background: var(--fill3); padding: 1px 5px; border-radius: 5px; word-break: break-all; }
+.textbox { background: var(--bg2); border-radius: 10px; padding: 14px 16px; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* PIN 鎖 */
+.gate { position: fixed; inset: 0; background: var(--kp-bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; z-index: 90; }
+.gate[hidden] { display: none; }
+.gate .badge { width: 56px; height: 56px; border-radius: 14px; background: var(--tint); }
+.gate .badge .ico { font-size: 30px; }
+.gate h2 { margin: 0; font-size: 20px; font-weight: 600; }
+.gate p { margin: 0; color: var(--label2); font-size: 15px; min-height: 1.2em; text-align: center; }
+.gate p.bad { color: var(--red); }
+.dots { display: flex; gap: 12px; }
+.dots i { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--label); }
+.dots i.on { background: var(--label); }
+.gate .keys { width: 100%; max-width: 290px; grid-template-columns: repeat(3, 1fr); --kh: 76px; gap: 16px 22px; }
+.shake { animation: shake .35s; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-9px); } 75% { transform: translateX(9px); } }
+@media (prefers-reduced-motion: reduce) { .shake, .spin { animation: none; } }
+@media (max-height: 700px) {
+  .add-body { gap: 7px; padding-bottom: 8px; }
+  .date-row { min-height: 46px; padding-top: 3px; padding-bottom: 3px; }
+  .cap { display: none; }
+  .part { padding: 6px 9px; } .part .pv { margin-top: 2px; font-size: 1.2rem; }
+  .add-disp { min-height: 50px; } .add-disp .amt { font-size: 2.2rem; }
+  #add-keys { --kh: clamp(34px, 7.6vh, 52px); gap: 8px; }
+  .acts .btn { min-height: 42px; }
+}
+@media (min-width: 700px) { .cards { grid-template-columns: repeat(4, 1fr); } .section, .cards, .cyc-switch, .progress { max-width: 680px; margin-left: auto; margin-right: auto; } .large-title { max-width: 680px; margin-left: auto; margin-right: auto; padding: 0 16px; } }
 </style>
 </head>
 <body>
 
-<!-- PIN gate -->
+<!-- PIN 鎖 -->
 <div class="gate" id="gate" hidden>
+  <span class="badge"><span data-ic="lock"></span></span>
   <h2>輸入 PIN</h2>
-  <div class="dots" id="dots" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+  <div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <p id="gate-msg">輸入一次之後，呢部機就唔使再輸入。</p>
   <div class="keys" id="pin-keys">
-    <button class="key" type="button" data-pin="1">1</button>
-    <button class="key" type="button" data-pin="2">2</button>
-    <button class="key" type="button" data-pin="3">3</button>
-    <button class="key" type="button" data-pin="4">4</button>
-    <button class="key" type="button" data-pin="5">5</button>
-    <button class="key" type="button" data-pin="6">6</button>
-    <button class="key" type="button" data-pin="7">7</button>
-    <button class="key" type="button" data-pin="8">8</button>
-    <button class="key" type="button" data-pin="9">9</button>
-    <span></span>
-    <button class="key" type="button" data-pin="0">0</button>
-    <button class="key fn" type="button" data-pin="back">⌫</button>
+    <button class="key" type="button" data-pin="1">1</button><button class="key" type="button" data-pin="2">2</button><button class="key" type="button" data-pin="3">3</button>
+    <button class="key" type="button" data-pin="4">4</button><button class="key" type="button" data-pin="5">5</button><button class="key" type="button" data-pin="6">6</button>
+    <button class="key" type="button" data-pin="7">7</button><button class="key" type="button" data-pin="8">8</button><button class="key" type="button" data-pin="9">9</button>
+    <span></span><button class="key" type="button" data-pin="0">0</button><button class="key fn" type="button" data-pin="back" aria-label="刪除"><span data-ic="delete"></span></button>
   </div>
 </div>
 
-<!-- Calculator view -->
-<section class="view" id="view-calc">
-  <div id="calc">
-    <div class="topbar">
-      <span class="title">時間計算機</span>
-      <button class="pill-btn" id="go-ot">超時記錄</button>
+<!-- 入超時紀錄（主頁） -->
+<section class="view kp" id="view-add">
+  <header class="nav"><div class="nav-row"><div class="nav-l"></div><div class="nav-title">入超時紀錄</div><div class="nav-r"></div></div></header>
+  <div class="add-body wrap">
+    <div class="group"><label class="row date-row" id="add-date-row">
+      <span class="badge" style="background:var(--red)"><span data-ic="calendar"></span></span>
+      <div class="main"><div class="t num" id="add-date-t"></div><div class="sub num" id="add-date-s"></div></div>
+      <button type="button" class="today-btn hidden" id="add-today">今日</button>
+      <span class="chev" data-ic="updown"></span>
+      <input type="date" id="add-date" aria-label="揀日期">
+    </label></div>
+    <div class="cap"><span>結餘（呢個循環）</span><span>揀一項入數</span></div>
+    <div class="parts" id="parts"></div>
+    <div class="add-disp">
+      <div class="to" id="add-to"></div>
+      <div class="amt num" id="add-amt">0</div>
+      <div class="pre" id="add-pre"></div>
     </div>
-    <div class="tape" id="tape" aria-live="polite"></div>
-    <div class="display">
+    <div class="keys" id="add-keys">
+      <button class="key" data-k="7">7</button><button class="key" data-k="8">8</button><button class="key" data-k="9">9</button><button class="key fn" data-k="back" aria-label="刪除"><span data-ic="delete"></span></button>
+      <button class="key" data-k="4">4</button><button class="key" data-k="5">5</button><button class="key" data-k="6">6</button><button class="key op unit" data-k="h">時</button>
+      <button class="key" data-k="1">1</button><button class="key" data-k="2">2</button><button class="key" data-k="3">3</button><button class="key op unit" data-k="m">分</button>
+      <button class="key wide" data-k="0">0</button><button class="key" data-k="00">00</button><button class="key fn" data-k="clear">C</button>
+    </div>
+    <div class="acts">
+      <button class="btn" id="a-add"><span data-ic="plus"></span>加入</button>
+      <button class="btn tinted" style="--c:var(--red)" id="a-ded"><span data-ic="minus"></span>扣鐘</button>
+      <button class="btn tinted" style="--c:var(--c-leave)" id="a-lv"><span data-ic="sun"></span>放假</button>
+    </div>
+  </div>
+</section>
+
+<!-- 計算機／時間計算 -->
+<section class="view kp" id="view-calc">
+  <header class="nav"><div class="nav-row"><div class="nav-l"></div><div class="nav-title" id="calc-title">時間計算</div>
+    <div class="nav-r"><button class="bar-btn" id="calc-clear" aria-label="清除計算紀錄"><span data-ic="trash"></span></button></div></div></header>
+  <div id="calc" class="wrap">
+    <div class="tape num" id="tape" aria-live="polite"></div>
+    <div class="display num">
       <div class="expr" id="expr"></div>
       <div class="main" id="main">0</div>
       <div class="err" id="error" role="alert"></div>
     </div>
-    <div class="keys" id="keys">
-      <button class="key fn" data-key="clear">C</button>
-      <button class="key fn" data-key="back">⌫</button>
-      <button class="key op unit" data-key="h">時</button>
-      <button class="key op unit" data-key="m">分</button>
-      <button class="key" data-key="7">7</button>
-      <button class="key" data-key="8">8</button>
-      <button class="key" data-key="9">9</button>
-      <button class="key op" data-key="-">−</button>
-      <button class="key" data-key="4">4</button>
-      <button class="key" data-key="5">5</button>
-      <button class="key" data-key="6">6</button>
-      <button class="key op" data-key="+">+</button>
-      <button class="key" data-key="1">1</button>
-      <button class="key" data-key="2">2</button>
-      <button class="key" data-key="3">3</button>
-      <button class="key op" data-key="=">=</button>
-      <button class="key wide" data-key="0">0</button>
-      <button class="key" data-key="00">00</button>
-      <button class="key fn" data-key="copy">複製</button>
-    </div>
+    <div class="keys" id="keys"></div>
   </div>
 </section>
 
-<!-- Overtime tracker view -->
+<!-- 睇超時紀錄 -->
 <section class="view" id="view-ot">
-  <div id="ot">
-    <div class="ot-head">
-      <button class="ghost-btn" id="ot-back">‹ 計算機</button>
-      <span class="title">超時記錄</span>
-      <div class="actions">
-        <button class="icon-btn" id="ot-export" title="匯出檔案">⤓</button>
-        <button class="icon-btn" id="ot-import" title="匯入檔案">⤒</button>
-      </div>
-    </div>
-    <div class="ot-body" id="ot-body"></div>
-    <button class="fab" id="ot-add">＋ 加入一日</button>
-    <input type="file" id="file-input" accept="application/json,.json" class="hidden">
-  </div>
+  <header class="nav large" id="ot-nav"><div class="nav-row"><div class="nav-l"></div><div class="nav-title">超時紀錄</div>
+    <div class="nav-r"><button class="bar-btn" id="ot-add" aria-label="加入紀錄"><span data-ic="plus"></span></button></div></div></header>
+  <div class="scroll" id="ot-scroll"><h1 class="large-title">超時紀錄</h1><div id="ot-body"></div></div>
 </section>
 
-<!-- Entry modal -->
-<div class="modal-bg" id="modal-bg">
-  <div class="modal" id="modal"></div>
-</div>
+<!-- 設定 -->
+<section class="view" id="view-set">
+  <header class="nav large" id="set-nav"><div class="nav-row"><div class="nav-l"></div><div class="nav-title">設定</div><div class="nav-r"></div></div></header>
+  <div class="scroll" id="set-scroll"><h1 class="large-title">設定</h1><div id="set-body"></div></div>
+</section>
+
+<!-- 分頁列 -->
+<nav class="tabbar" id="tabbar">
+  <button data-go="add"><span data-ic="plusCircle"></span><span class="lb">入超時紀錄</span></button>
+  <button data-go="calc"><span data-ic="calc"></span><span class="lb">計算機</span></button>
+  <button data-go="time"><span data-ic="clock"></span><span class="lb">時間計算</span></button>
+  <button data-go="ot"><span data-ic="list"></span><span class="lb">睇超時紀錄</span></button>
+  <button data-go="set"><span data-ic="gear"></span><span class="lb">設定</span><i class="dot hidden" id="set-dot"></i></button>
+</nav>
 
 <script>
+/* ==== IOSWebUIKit v1 — 圖示（SF Symbols 風格線條，自己畫）＋介面小工具 ====
+   ic("clock") → <svg> 字串；UI.toast / UI.actionSheet / UI.openSheet / UI.bindLargeTitle / UI.applyTheme */
+const ICONS = {
+  plusCircle: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  calc: '<rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M8.5 6.5h7"/><path d="M9 11h.01M12 11h.01M15 11h.01M9 14.3h.01M12 14.3h.01M15 14.3h.01M9 17.6h.01M12 17.6h.01M15 17.6h.01" stroke-width="2.4"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2.2"/>',
+  list: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M6.8 9h.01M6.8 12h.01M6.8 15h.01" stroke-width="2.4"/><path d="M9.8 9h7.5M9.8 12h7.5M9.8 15h7.5"/>',
+  gear: '<path d="M10.05 4.66 10.44 2.33 13.56 2.33 13.95 4.66 15.81 5.43 17.74 4.05 19.95 6.26 18.57 8.19 19.34 10.05 21.67 10.44 21.67 13.56 19.34 13.95 18.57 15.81 19.95 17.74 17.74 19.95 15.81 18.57 13.95 19.34 13.56 21.67 10.44 21.67 10.05 19.34 8.19 18.57 6.26 19.95 4.05 17.74 5.43 15.81 4.66 13.95 2.33 13.56 2.33 10.44 4.66 10.05 5.43 8.19 4.05 6.26 6.26 4.05 8.19 5.43Z"/><circle cx="12" cy="12" r="3.2"/>',
+  chevL: '<path d="M15 4.5 7.5 12l7.5 7.5"/>',
+  chevR: '<path d="M9 4.5 16.5 12 9 19.5"/>',
+  updown: '<path d="M8 9.5 12 5.5l4 4M8 14.5l4 4 4-4"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  xmark: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  share: '<path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5a2 2 0 0 0-2-2h-1.5"/>',
+  download: '<path d="M12 3.5v11M8 10.5l4 4 4-4"/><path d="M8.5 7.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5a2 2 0 0 0-2-2h-1.5"/>',
+  cloud: '<path d="M7.2 19h10.3a4.2 4.2 0 0 0 .4-8.38A6 6 0 0 0 6.3 9.6 4.7 4.7 0 0 0 7.2 19z"/>',
+  sync: '<path d="M19.5 12a7.5 7.5 0 0 1-13.4 4.6M4.5 12A7.5 7.5 0 0 1 17.9 7.4"/><path d="M18.3 3.6v4h-4M5.7 20.4v-4h4"/>',
+  trash: '<path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l1 14h9l1-14M10 10.5v6.5M14 10.5v6.5"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.8"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  sun: '<circle cx="12" cy="12" r="3.8"/><path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5 7 7M17 17l1.5 1.5M5.5 18.5 7 17M17 7l1.5-1.5"/>',
+  dollar: '<path d="M12 3v18M16 7.3C15.4 5.9 13.9 5 12 5c-2.2 0-4 1.3-4 3.2 0 4.4 8 2.6 8 7 0 1.9-1.8 3.3-4 3.3-1.9 0-3.6-1-4.2-2.6"/>',
+  cap: '<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11.2v4.9c1.5 1.4 3.5 2.2 5.5 2.2s4-.8 5.5-2.2v-4.9M21.5 9v5"/>',
+  timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 2.2M9.5 2.8h5M18.5 6.5l1.3-1.3"/>',
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.8"/><path d="M10.5 18.5h3"/>',
+  drive: '<rect x="3" y="6.5" width="18" height="11" rx="2.5"/><path d="M3 13h18M7 15.3h.01M10 15.3h.01" />',
+  doc: '<path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3v5.5H19M8.5 13h7M8.5 16.5h7"/>',
+  history: '<path d="M3.8 12a8.2 8.2 0 1 0 2.4-5.8"/><path d="M3.5 3.8v4.4h4.4"/><path d="M12 7.8v4.6l3 2"/>',
+  appearance: '<circle cx="12" cy="12" r="9"/><path class="f" d="M12 3a9 9 0 0 0 0 18z"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6h.01" stroke-width="2.2"/>',
+  repeat: '<path d="M16.5 3 19.5 6l-3 3"/><path d="M4.5 11.5V10A4 4 0 0 1 8.5 6h11M7.5 21l-3-3 3-3"/><path d="M19.5 12.5V14a4 4 0 0 1-4 4h-11"/>',
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/>',
+  delete: '<path d="M9 5h10.5a1.5 1.5 0 0 1 1.5 1.5v11a1.5 1.5 0 0 1-1.5 1.5H9l-6-7z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/>',
+  copy: '<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>',
+  key: '<circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/>',
+  warn: '<path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 9.5v4.5M12 17h.01" stroke-width="2.2"/>'
+};
+function ic(name, cls = "") { return `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`; }
+
+const UI = (() => {
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /* 頂部提示 */
+  let toastEl, toastTimer;
+  function toast(msg, icon = "check") {
+    if (!toastEl) { toastEl = document.createElement("div"); toastEl.className = "toast"; toastEl.setAttribute("role", "status"); document.body.appendChild(toastEl); }
+    toastEl.innerHTML = (icon ? ic(icon) : "") + "<span>" + esc(msg) + "</span>";
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+  }
+
+  /* 動作表：actions = [{ label, sub, style: "destructive"|"default", onClick }] */
+  function actionSheet({ title = "", message = "", actions = [], cancel = "取消" }) {
+    return new Promise(resolve => {
+      const bg = document.createElement("div"); bg.className = "as-bg";
+      const hd = (title || message) ? `<div class="hd">${title ? "<b>" + esc(title) + "</b>" : ""}${esc(message)}</div>` : "";
+      bg.innerHTML = `<div class="as"><div class="grp">${hd}${actions.map((a, i) =>
+        `<button type="button" data-i="${i}" class="${a.style || ""}">${esc(a.label)}${a.sub ? "<small>" + esc(a.sub) + "</small>" : ""}</button>`).join("")}</div>
+        <button type="button" class="cancel" data-i="-1">${esc(cancel)}</button></div>`;
+      document.body.appendChild(bg);
+      requestAnimationFrame(() => bg.classList.add("show"));
+      const close = i => { bg.classList.remove("show"); setTimeout(() => bg.remove(), 250); const a = actions[i]; if (a && a.onClick) a.onClick(); resolve(i); };
+      bg.addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (b) close(+b.dataset.i); else if (e.target === bg) close(-1); });
+    });
+  }
+
+  /* 底部表單：回傳 { el, body, close }；left/right 係導覽列按鈕 */
+  function openSheet({ title = "", left = "取消", right = "", rightBold = true, html = "", onLeft, onRight, onClose }) {
+    const bg = document.createElement("div"); bg.className = "sheet-bg";
+    bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="grab"></div>
+      <div class="nav-row"><div class="nav-l">${left ? `<button type="button" class="bar-btn" data-act="l">${esc(left)}</button>` : ""}</div>
+      <div class="nav-title">${esc(title)}</div>
+      <div class="nav-r">${right ? `<button type="button" class="bar-btn ${rightBold ? "bold" : ""}" data-act="r">${esc(right)}</button>` : ""}</div></div>
+      <div class="scroll">${html}</div></div>`;
+    document.body.appendChild(bg);
+    requestAnimationFrame(() => bg.classList.add("show"));
+    const close = () => { bg.classList.remove("show"); setTimeout(() => bg.remove(), 300); if (onClose) onClose(); };
+    bg.addEventListener("click", e => {
+      if (e.target === bg) return close();
+      const b = e.target.closest("[data-act]");
+      if (!b) return;
+      if (b.dataset.act === "l") { if (onLeft) onLeft(close); else close(); }
+      if (b.dataset.act === "r" && onRight) onRight(close);
+    });
+    return { el: bg, body: bg.querySelector(".scroll"), close };
+  }
+
+  /* 大標題：捲落去就喺導覽列顯示細標題 */
+  function bindLargeTitle(scrollEl, navEl) {
+    const upd = () => navEl.classList.toggle("scrolled", scrollEl.scrollTop > 30);
+    scrollEl.addEventListener("scroll", upd, { passive: true }); upd();
+  }
+
+  /* 外觀：auto | light | dark */
+  function applyTheme(mode) {
+    const r = document.documentElement;
+    if (mode === "light" || mode === "dark") r.dataset.theme = mode; else delete r.dataset.theme;
+  }
+
+  return { esc, toast, actionSheet, openSheet, bindLargeTitle, applyTheme };
+})();
+/* ==== end IOSWebUIKit js ==== */
+</script>
+<script>
+/* ==== WebBackupKit v1 — 本機儲存、版本備份、匯出到手機／電腦、由檔案匯入 ====
+   通用網頁模組：唔知道用佢嘅 App 係乜，所有名同資料都由參數傳入。
+   用法見 Modules/WebBackupKit/README.md */
+const WebBackup = (() => {
+  const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isAndroid = () => /Android/i.test(navigator.userAgent);
+
+  /* ---- 本機儲存（localStorage），每次儲存自動加 updatedAt，並保留舊版本 ---- */
+  function createStore({ key, defaults, normalize = d => d, snapshots = 10, snapshotEveryMs = 10 * 60 * 1000 }) {
+    const SNAP = key + ".snapshots";
+    const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+    const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+
+    function load() {
+      const saved = read(key);
+      return normalize(saved && typeof saved === "object" ? Object.assign(defaults(), saved) : defaults());
+    }
+    function listSnapshots() { const s = read(SNAP); return Array.isArray(s) ? s : []; }
+    /* 自動版本：10 分鐘內嘅改動會更新同一個版本；有 label 嘅（例如「匯入前」）永遠唔會被覆蓋 */
+    function snapshot(data, { force = false, label = "" } = {}) {
+      const list = listSnapshots();
+      const last = list[0], now = Date.now();
+      const since = last ? (last.since || last.at) : 0;
+      if (!force && last && !last.label && now - since < snapshotEveryMs) list[0] = { at: now, since, data };
+      else list.unshift(label ? { at: now, label, data } : { at: now, since: now, data });
+      write(SNAP, list.slice(0, snapshots));
+    }
+    function save(data, { keepTime = false } = {}) {
+      if (!keepTime) data.updatedAt = Date.now();
+      const ok = write(key, data);
+      snapshot(data);
+      return ok;
+    }
+    return { load, save, snapshot, listSnapshots };
+  }
+
+  /* ---- 要求瀏覽器「永久儲存」（唔會因為空間不足自動清走） ---- */
+  async function isPersisted() {
+    try { return !!(navigator.storage && navigator.storage.persisted && await navigator.storage.persisted()); } catch (e) { return false; }
+  }
+  async function requestPersist() {
+    try {
+      if (!navigator.storage || !navigator.storage.persist) return false;
+      if (await navigator.storage.persisted()) return true;
+      return await navigator.storage.persist();
+    } catch (e) { return false; }
+  }
+
+  /* ---- 喺 claude.ai 入面：用 claude.ai 嘅 downloads 功能（普通下載喺嗰度唔得） ---- */
+  let hostDlReady = null;
+  function hostDownloads() {
+    if (hostDlReady) return hostDlReady;
+    const c = window.claude;
+    hostDlReady = (c && typeof c.use === "function")
+      ? Promise.race([Promise.resolve(c.use("downloads")).catch(() => null), new Promise(r => setTimeout(() => r(null), 5000))])
+      : Promise.resolve(null);
+    return hostDlReady;
+  }
+  hostDownloads();
+
+  /* ---- 匯出：claude.ai 用佢嘅儲存；iPhone／iPad 用分享表（揀「儲存到檔案」）；Android 同電腦直接下載 ----
+     回傳 "saved"（claude.ai）／"shared"／"downloaded"／"cancelled"／"failed" */
+  async function exportFile({ text, fileName, mimeType = "application/json", title = "" }) {
+    const dl = await hostDownloads();
+    if (dl) {
+      try { await dl.save({ filename: fileName, data: text }); return "saved"; }
+      catch (e) { return e && e.code === "declined" ? "cancelled" : "failed"; }
+    }
+    const file = new File([text], fileName, { type: mimeType });
+    if (isIOS() && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: title || fileName }); return "shared"; }
+      catch (e) { if (e && e.name === "AbortError") return "cancelled"; }
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url; a.download = fileName; a.rel = "noopener";
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+    return "downloaded";
+  }
+
+  /* ---- 匯入：開手機／電腦嘅檔案揀選器，讀返文字 ---- */
+  function pickFile({ accept = "application/json,.json,text/plain" } = {}) {
+    return new Promise(resolve => {
+      const input = document.createElement("input");
+      input.type = "file"; input.accept = accept; input.style.display = "none";
+      document.body.appendChild(input);
+      let done = false;
+      const finish = v => { if (done) return; done = true; input.remove(); resolve(v); };
+      input.addEventListener("change", () => {
+        const f = input.files && input.files[0];
+        if (!f) return finish(null);
+        const r = new FileReader();
+        r.onload = () => finish({ name: f.name, text: String(r.result) });
+        r.onerror = () => finish(null);
+        r.readAsText(f);
+      });
+      input.addEventListener("cancel", () => finish(null));
+      input.click();
+    });
+  }
+
+  /* ---- CSV（Excel 打得開中文：加 BOM） ---- */
+  function toCSV(rows) {
+    const esc = v => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    return "﻿" + rows.map(r => r.map(esc).join(",")).join("\r\n");
+  }
+
+  return { createStore, isPersisted, requestPersist, exportFile, pickFile, toCSV, isIOS, isAndroid };
+})();
+/* ==== end WebBackupKit ==== */
+</script>
+<script>
+/* ==== GoogleDriveSyncKit v1 — 用用戶自己嘅 Google 帳戶，將一個檔案存喺佢嘅 Google Drive ====
+   通用網頁模組：唔使伺服器、唔使載 Google 程式庫。用 OAuth 2.0（網頁 implicit flow，重新導向）。
+   權限只要 drive.file（非敏感）：只睇到／改到呢個 App 自己建立嘅檔案。
+   用法見 Modules/GoogleDriveSyncKit/README.md */
+const GoogleDriveSync = (() => {
+  const AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
+  const API = "https://www.googleapis.com/drive/v3";
+  const UPLOAD = "https://www.googleapis.com/upload/drive/v3";
+  const SCOPE = "https://www.googleapis.com/auth/drive.file";
+
+  function create({ clientId, fileName, mimeType = "application/json", storageKey = "gdrive", redirectUri }) {
+    const K = s => storageKey + "." + s;
+    const get = s => { try { return localStorage.getItem(K(s)); } catch (e) { return null; } };
+    const set = (s, v) => { try { if (v == null) localStorage.removeItem(K(s)); else localStorage.setItem(K(s), String(v)); } catch (e) {} };
+    const redirect = () => redirectUri || (location.origin + location.pathname);
+
+    /* 用唔用到：要有 Client ID、要喺 http(s) 網址（file:// 同 iframe 預覽唔得） */
+    function availability() {
+      if (!clientId) return "no-client-id";
+      if (!/^https?:$/.test(location.protocol)) return "bad-origin";
+      try { if (window.top !== window.self) return "in-frame"; } catch (e) { return "in-frame"; }
+      return "ok";
+    }
+    const isConnected = () => get("connected") === "1";
+    const tokenValid = () => !!get("token") && Number(get("exp") || 0) > Date.now() + 60 * 1000;
+    const email = () => get("email") || "";
+
+    /* 去 Google 登入（成頁轉走，返嚟時用 handleRedirect 接） */
+    function signIn({ silent = false, returnTo = location.hash } = {}) {
+      const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      try { sessionStorage.setItem(K("state"), JSON.stringify({ s: state, r: returnTo || "", silent })); } catch (e) {}
+      set("lastAttempt", Date.now());
+      const p = new URLSearchParams({
+        client_id: clientId, redirect_uri: redirect(), response_type: "token",
+        scope: SCOPE, include_granted_scopes: "true", state
+      });
+      if (silent) p.set("prompt", "none");
+      if (email()) p.set("login_hint", email());
+      location.assign(AUTH + "?" + p.toString());
+    }
+
+    /* 開 App 第一時間叫：如果網址係 Google 登入返嚟，就收低 token，清走網址，回傳結果 */
+    function handleRedirect() {
+      const h = location.hash || "";
+      if (!/(^#|&)state=/.test(h) || !/(access_token|error)=/.test(h)) return null;
+      const q = new URLSearchParams(h.slice(1));
+      let saved = null;
+      try { saved = JSON.parse(sessionStorage.getItem(K("state")) || "null"); sessionStorage.removeItem(K("state")); } catch (e) {}
+      history.replaceState(null, "", location.pathname + location.search + (saved && saved.r ? saved.r : ""));
+      const silent = !!(saved && saved.silent);
+      if (!saved || saved.s !== q.get("state")) return { ok: false, error: "state_mismatch", silent };
+      if (q.get("error")) return { ok: false, error: q.get("error"), silent };
+      const granted = (q.get("scope") || "").split(/\s+/);
+      if (granted.length && granted[0] && !granted.includes(SCOPE)) return { ok: false, error: "scope_denied", silent };
+      set("token", q.get("access_token"));
+      set("exp", Date.now() + (Number(q.get("expires_in") || 3600) - 30) * 1000);
+      set("connected", "1");
+      return { ok: true, silent };
+    }
+
+    async function api(url, opts = {}) {
+      if (!tokenValid()) { const e = new Error("要重新登入 Google"); e.code = "auth"; throw e; }
+      const res = await fetch(url, Object.assign({}, opts, {
+        headers: Object.assign({ Authorization: "Bearer " + get("token") }, opts.headers || {})
+      }));
+      if (res.status === 401) { set("token", null); const e = new Error("Google 登入過期"); e.code = "auth"; throw e; }
+      if (!res.ok) { const e = new Error("Google Drive 錯誤 " + res.status); e.code = "http"; e.status = res.status; throw e; }
+      return res;
+    }
+
+    async function fetchUser() {
+      const r = await api(API + "/about?fields=user(displayName,emailAddress)");
+      const j = await r.json();
+      if (j.user && j.user.emailAddress) set("email", j.user.emailAddress);
+      return j.user || null;
+    }
+
+    async function findFile() {
+      const id = get("fileId");
+      if (id) {
+        try {
+          const r = await api(API + "/files/" + encodeURIComponent(id) + "?fields=id,modifiedTime,trashed");
+          const j = await r.json();
+          if (!j.trashed) return j;
+        } catch (e) { if (e.code === "auth") throw e; }
+        set("fileId", null);
+      }
+      const q = "name='" + fileName.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "' and trashed=false";
+      const r = await api(API + "/files?spaces=drive&orderBy=modifiedTime desc&pageSize=1&fields=files(id,modifiedTime)&q=" + encodeURIComponent(q));
+      const j = await r.json();
+      const f = j.files && j.files[0];
+      if (f) set("fileId", f.id);
+      return f || null;
+    }
+
+    /* 讀：冇檔案就回傳 null */
+    async function load() {
+      const f = await findFile();
+      if (!f) return null;
+      const r = await api(API + "/files/" + encodeURIComponent(f.id) + "?alt=media");
+      return { text: await r.text(), modifiedTime: f.modifiedTime, id: f.id };
+    }
+
+    /* 寫：有就覆蓋，冇就喺「我的雲端硬碟」開新檔 */
+    async function save(text) {
+      let f = get("fileId") ? { id: get("fileId") } : await findFile();
+      if (f) {
+        try {
+          const r = await api(UPLOAD + "/files/" + encodeURIComponent(f.id) + "?uploadType=media&fields=id,modifiedTime",
+            { method: "PATCH", headers: { "Content-Type": mimeType }, body: text });
+          return await r.json();
+        } catch (e) { if (e.code !== "http" || e.status !== 404) throw e; set("fileId", null); }
+      }
+      const boundary = "b" + Math.random().toString(36).slice(2);
+      const body = "--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" +
+        JSON.stringify({ name: fileName, mimeType }) + "\r\n--" + boundary + "\r\nContent-Type: " + mimeType + "\r\n\r\n" +
+        text + "\r\n--" + boundary + "--";
+      const r = await api(UPLOAD + "/files?uploadType=multipart&fields=id,modifiedTime",
+        { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + boundary }, body });
+      const j = await r.json();
+      set("fileId", j.id);
+      return j;
+    }
+
+    /* 中斷連接：撤銷 token，清走本機記錄（Google Drive 入面個檔案唔會刪） */
+    function signOut() {
+      const t = get("token");
+      if (t) { try { fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(t), { method: "POST", mode: "no-cors" }); } catch (e) {} }
+      ["token", "exp", "connected", "fileId", "email", "lastAttempt"].forEach(s => set(s, null));
+    }
+
+    const lastAttempt = () => Number(get("lastAttempt") || 0);
+    return { availability, isConnected, tokenValid, email, signIn, handleRedirect, fetchUser, load, save, signOut, lastAttempt };
+  }
+  return { create };
+})();
+/* ==== end GoogleDriveSyncKit ==== */
+</script>
+<script>
+/* ================= App：時間計算機 ================= */
+const APP_VERSION = "2.1";
+/* Google 雲端儲存：喺 Google Cloud 建立「網頁應用程式」OAuth 用戶端 ID 之後貼喺下面（步驟睇 README.md）。
+   亦可以暫時喺 App 嘅「設定 › Google 設定（進階）」度貼。 */
+const GOOGLE_CLIENT_ID = "";
+const DRIVE_FILE = "時間計算機-超時記錄.json";
+
+const $ = id => document.getElementById(id);
+const esc = UI.esc;
+const pref = k => { try { return localStorage.getItem("timecalc." + k); } catch (e) { return null; } };
+const setPref = (k, v) => { try { if (v == null) localStorage.removeItem("timecalc." + k); else localStorage.setItem("timecalc." + k, String(v)); } catch (e) {} };
+const clone = o => JSON.parse(JSON.stringify(o));
+function paintIcons(root = document) { root.querySelectorAll("[data-ic]").forEach(el => { el.outerHTML = ic(el.dataset.ic, el.className || ""); }); }
+
 /* ============================================================
-   Time arithmetic (time calculator)
+   時間計算（時間 ± 時長）
    ============================================================ */
 const DAY = 24 * 60;
 function parseEntry(text) {
@@ -355,6 +841,85 @@ function evaluate(values, ops) {
   return { result: total, steps };
 }
 
+const TIME_KEYS = `
+  <button class="key fn" data-key="clear">C</button>
+  <button class="key fn" data-key="back" aria-label="刪除">${ic("delete")}</button>
+  <button class="key op unit" data-key="h">時</button>
+  <button class="key op unit" data-key="m">分</button>
+  <button class="key" data-key="7">7</button><button class="key" data-key="8">8</button><button class="key" data-key="9">9</button>
+  <button class="key op" data-key="-">−</button>
+  <button class="key" data-key="4">4</button><button class="key" data-key="5">5</button><button class="key" data-key="6">6</button>
+  <button class="key op" data-key="+">+</button>
+  <button class="key" data-key="1">1</button><button class="key" data-key="2">2</button><button class="key" data-key="3">3</button>
+  <button class="key op" data-key="=">=</button>
+  <button class="key wide" data-key="0">0</button>
+  <button class="key" data-key="00">00</button>
+  <button class="key fn small" data-key="copy">複製</button>`;
+const STD_KEYS = `
+  <button class="key fn" data-key="clear">C</button>
+  <button class="key fn" data-key="back" aria-label="刪除">${ic("delete")}</button>
+  <button class="key fn" data-key="neg">±</button>
+  <button class="key op" data-key="/">÷</button>
+  <button class="key" data-key="7">7</button><button class="key" data-key="8">8</button><button class="key" data-key="9">9</button>
+  <button class="key op" data-key="*">×</button>
+  <button class="key" data-key="4">4</button><button class="key" data-key="5">5</button><button class="key" data-key="6">6</button>
+  <button class="key op" data-key="-">−</button>
+  <button class="key" data-key="1">1</button><button class="key" data-key="2">2</button><button class="key" data-key="3">3</button>
+  <button class="key op" data-key="+">+</button>
+  <button class="key wide" data-key="0">0</button>
+  <button class="key" data-key=".">.</button>
+  <button class="key op" data-key="=">=</button>`;
+let cmode = "time";
+
+/* ---- 普通計算機（先乘除後加減，有步驟） ---- */
+const std = { elements: [], entry: "", last: null, showingResult: false, error: "" };
+const OPSYM = { "+": "+", "-": "−", "*": "×", "/": "÷" };
+function fmtNum(n) { if (!isFinite(n)) return "錯誤"; const r = parseFloat(n.toPrecision(12)); return r.toLocaleString("en-US", { maximumFractionDigits: 10 }); }
+function sStartFresh() { if (std.showingResult) { std.showingResult = false; std.last = null; } }
+function sCommit() { const v = parseFloat(std.entry); std.entry = ""; return Number.isNaN(v) ? null : v; }
+function sEvaluate(values, ops) {
+  const v = values.slice(), o = ops.slice(), steps = [];
+  const apply = (a, op, b) => {
+    if (op === "/" && b === 0) throw new Error("唔可以除以 0。");
+    const r = op === "+" ? a + b : op === "-" ? a - b : op === "*" ? a * b : a / b;
+    steps.push(`${fmtNum(a)} ${OPSYM[op]} ${fmtNum(b)} = ${fmtNum(r)}`); return r;
+  };
+  for (let i = 0; i < o.length;) { if (o[i] === "*" || o[i] === "/") { v.splice(i, 2, apply(v[i], o[i], v[i + 1])); o.splice(i, 1); } else i++; }
+  while (o.length) { v.splice(0, 2, apply(v[0], o[0], v[1])); o.shift(); }
+  return { result: v[0], steps };
+}
+function sPress(key) {
+  std.error = "";
+  if (/^\d+$/.test(key)) { sStartFresh(); if (std.entry.replace(/\D/g, "").length >= 12) return; std.entry = (std.entry === "0" || std.entry === "-0") ? std.entry.replace("0", "") + key : std.entry + key; }
+  else if (key === ".") { sStartFresh(); if (std.entry.includes(".")) return; std.entry = (std.entry && std.entry !== "-" ? std.entry : (std.entry === "-" ? "-0" : "0")) + "."; }
+  else if (key === "neg") { if (std.entry) std.entry = std.entry.startsWith("-") ? std.entry.slice(1) : "-" + std.entry; else if (std.showingResult && std.last != null) std.last = -std.last; }
+  else if (OPSYM[key] && key !== "=") {
+    if (std.showingResult && std.last != null) { std.elements = [{ v: std.last }]; std.showingResult = false; std.last = null; }
+    if (std.entry) { const v = sCommit(); if (v == null) return renderCalc(); std.elements.push({ v }); }
+    else if (std.elements.length && std.elements.at(-1).op) std.elements.pop();
+    else if (!std.elements.length) return renderCalc();
+    std.elements.push({ op: key });
+  }
+  else if (key === "=") {
+    if (std.entry) { const v = sCommit(); if (v == null) return renderCalc(); std.elements.push({ v }); }
+    if (std.elements.length && std.elements.at(-1).op) std.elements.pop();
+    const values = std.elements.filter(e => "v" in e).map(e => e.v), ops = std.elements.filter(e => e.op).map(e => e.op);
+    if (!ops.length) return renderCalc();
+    const expression = sExpr();
+    try {
+      const { result, steps } = sEvaluate(values, ops);
+      calc.history.push({ m: "std", expression, steps: steps.length > 1 ? steps : [], result: fmtNum(result) }); saveCalcHistory();
+      std.elements = []; std.last = result; std.showingResult = true;
+    } catch (err) { std.error = err.message; std.elements = []; }
+  }
+  else if (key === "clear") { Object.assign(std, { elements: [], entry: "", last: null, showingResult: false }); }
+  else if (key === "back") { if (std.entry) std.entry = std.entry.slice(0, -1); else if (std.showingResult) { std.showingResult = false; std.last = null; } else if (std.elements.length && std.elements.at(-1).op) std.elements.pop(); else if (std.elements.length) { const l = std.elements.pop(); std.entry = String(l.v); } }
+  renderCalc();
+}
+function sExpr() { const parts = std.elements.map(e => "v" in e ? fmtNum(e.v) : OPSYM[e.op]); if (std.entry) parts.push(std.entry); return parts.join(" "); }
+function sDisplay() { if (std.entry) return std.entry; if (std.showingResult && std.last != null) return fmtNum(std.last); const l = std.elements.at(-1); if (l && "v" in l) return fmtNum(l.v); return "0"; }
+function buildKeys() { $("keys").innerHTML = cmode === "std" ? STD_KEYS : TIME_KEYS; $("calc-title").textContent = cmode === "std" ? "計算機" : "時間計算"; lastSig = ""; }
+
 const calc = { elements: [], entry: "", last: null, showingResult: false, error: "", history: [] };
 try { const s = JSON.parse(localStorage.getItem("timecalc.history") || "[]"); if (Array.isArray(s)) calc.history = s.slice(-40); } catch (e) {}
 const saveCalcHistory = () => { try { localStorage.setItem("timecalc.history", JSON.stringify(calc.history.slice(-40))); } catch (e) {} };
@@ -362,6 +927,7 @@ const entryText = () => calc.entry.replace("h", "時").replace("m", "分");
 function commitEntry() { const v = parseEntry(calc.entry); if (!v) { calc.error = "時間格式不正確。時間請輸入 HHMM（例如 0830），時長請用「時」「分」鍵。"; return null; } calc.entry = ""; return v; }
 function startFresh() { if (calc.showingResult) { calc.showingResult = false; calc.last = null; } }
 function cPress(key) {
+  if (cmode === "std") return sPress(key);
   calc.error = "";
   if (/^\d+$/.test(key)) { startFresh(); if (calc.entry.endsWith("m")) return; if (calc.entry.replace(/\D/g, "").length + key.length > 6) return; calc.entry += key; }
   else if (key === "h" || key === "m") { startFresh(); if (!/\d/.test(calc.entry.slice(-1))) return; if (key === "h" && (calc.entry.includes("h") || calc.entry.includes("m"))) return; if (key === "m" && calc.entry.includes("m")) return; calc.entry += key; }
@@ -381,7 +947,7 @@ function cPress(key) {
     try {
       const { result, steps } = evaluate(values, ops);
       const showSteps = steps.length > 1 || steps.some(s => s.includes("跨過午夜"));
-      calc.history.push({ expression, steps: showSteps ? steps : [], result: fmt(result) }); saveCalcHistory();
+      calc.history.push({ m: "time", expression, steps: showSteps ? steps : [], result: fmt(result) }); saveCalcHistory();
       calc.elements = []; calc.last = result; calc.showingResult = true;
     } catch (err) { calc.error = err.message; if (calc.elements.length && calc.elements.at(-1).v) calc.elements.pop(); }
   }
@@ -392,72 +958,144 @@ function cPress(key) {
 }
 function cExpr() { const parts = calc.elements.map(e => e.v ? fmt(e.v) : (e.op === "+" ? "+" : "−")); if (calc.entry) parts.push(entryText()); return parts.join(" "); }
 function cDisplay() { if (calc.entry) return entryText(); if (calc.showingResult && calc.last) return fmt(calc.last); const l = calc.elements.at(-1); if (l && l.v) return fmt(l.v); return "0"; }
-async function cCopy() { const btn = document.querySelector('[data-key="copy"]'); try { await navigator.clipboard.writeText(cDisplay()); btn.textContent = "已複製"; } catch (e) { btn.textContent = "唔到"; } setTimeout(() => btn.textContent = "複製", 1100); }
-const $ = id => document.getElementById(id);
-let lastHist = -1;
+async function cCopy() { const btn = document.querySelector('[data-key="copy"]'); try { await navigator.clipboard.writeText(cDisplay()); btn.textContent = "已複製"; } catch (e) { btn.textContent = "唔到"; } setTimeout(() => { btn.textContent = "複製"; }, 1100); }
+let lastSig = "";
 function renderTape() {
   const tape = $("tape"); tape.replaceChildren();
-  if (!calc.history.length) {
+  const list = calc.history.filter(r => (r.m || "time") === cmode);
+  if (!list.length) {
     const h = document.createElement("div"); h.className = "hint";
-    h.innerHTML = "<b>時間</b>：0830 = 08:30　<b>時長</b>：數字 +「時」/「分」<br>例：0830 ＋ 1時20分 ＝ 09:50　·　0950 − 0830 ＝ 1小時20分鐘";
+    h.innerHTML = cmode === "std"
+      ? "<b>計算機</b>：加減乘除，會顯示計算步驟。<br>例：12 + 3 × 2 ＝ 18（先乘除，後加減）"
+      : "<b>時間</b>：0830 ＝ 08:30　<b>時長</b>：數字 ＋「時」／「分」<br>例：0830 ＋ 1時20分 ＝ 09:50<br>　　0950 − 0830 ＝ 1小時20分鐘";
     tape.appendChild(h); return;
   }
-  calc.history.forEach(r => {
+  list.forEach(r => {
     const d = document.createElement("div"); d.className = "record";
     const e = document.createElement("div"); e.className = "expr"; e.textContent = r.expression; d.appendChild(e);
-    r.steps.forEach((s, i) => { const st = document.createElement("div"); st.className = "step"; st.textContent = `${i + 1}. ${s}`; d.appendChild(st); });
+    r.steps.forEach((st, i) => { const x = document.createElement("div"); x.className = "step"; x.textContent = `${i + 1}. ${st}`; d.appendChild(x); });
     const res = document.createElement("div"); res.className = "res"; res.textContent = "= " + r.result; d.appendChild(res);
     tape.appendChild(d);
   });
   tape.scrollTop = tape.scrollHeight;
 }
 function renderCalc() {
-  $("expr").textContent = cExpr(); $("main").textContent = cDisplay(); $("error").textContent = calc.error;
-  if (calc.history.length !== lastHist) { lastHist = calc.history.length; renderTape(); }
+  const s = cmode === "std";
+  $("expr").textContent = s ? sExpr() : cExpr();
+  $("main").textContent = s ? sDisplay() : cDisplay();
+  $("error").textContent = s ? std.error : calc.error;
+  const sig = cmode + ":" + calc.history.length;
+  if (sig !== lastSig) { lastSig = sig; renderTape(); }
 }
 $("keys").addEventListener("click", e => { const b = e.target.closest("button[data-key]"); if (b) cPress(b.dataset.key); });
+$("calc-clear").onclick = () => {
+  const n = calc.history.filter(r => (r.m || "time") === cmode).length;
+  if (!n) return UI.toast("未有計算紀錄", "info");
+  UI.actionSheet({ title: `清除 ${n} 條${cmode === "std" ? "計算機" : "時間計算"}紀錄？`, actions: [{ label: "清除紀錄", style: "destructive", onClick: () => {
+    calc.history = calc.history.filter(r => (r.m || "time") !== cmode); saveCalcHistory(); lastSig = ""; renderCalc(); } }] });
+};
 
 /* ============================================================
-   Overtime tracker
+   超時記錄：資料
    ============================================================ */
 const CYCLE_LEN = 50;
 const OT_KEY = "timecalc.ot.v1";
+const CATS = {
+  acc:   { label: "累積",     long: "累積時數",       short: "累", c: "var(--c-acc)",   icon: "timer" },
+  paid:  { label: "有錢累積", long: "有錢的累積時數", short: "錢", c: "var(--c-paid)",  icon: "dollar" },
+  train: { label: "訓練",     long: "訓練時數",       short: "訓", c: "var(--c-train)", icon: "cap" },
+  leave: { label: "假期",     long: "假期",           short: "假", c: "var(--c-leave)", icon: "sun" }
+};
+const badge = (k, sm = true) => `<span class="badge ${sm ? "sm" : ""}" style="background:${CATS[k].c}">${ic(CATS[k].icon)}</span>`;
 
 const defaultOT = () => ({
   anchor: "2026-10-03",
   hoursPerDay: 8,
   initial: { date: "2026-10-03", acc: 0, paid: 0, train: 0, leave: 0 },
-  entries: {}
+  entries: {},
+  cyclesAhead: 1,
+  updatedAt: 0
 });
-let ot = defaultOT();
-try { const s = JSON.parse(localStorage.getItem(OT_KEY)); if (s && s.initial) ot = Object.assign(defaultOT(), s); } catch (e) {}
-const saveOT = () => { try { localStorage.setItem(OT_KEY, JSON.stringify(ot)); } catch (e) {} };
+function normalizeOT(o) {
+  const d = defaultOT();
+  o = Object.assign(d, o && typeof o === "object" ? o : {});
+  o.initial = Object.assign(defaultOT().initial, o.initial || {});
+  if (!o.entries || typeof o.entries !== "object") o.entries = {};
+  o.cyclesAhead = Math.max(0, Math.min(60, parseInt(o.cyclesAhead, 10)));
+  if (Number.isNaN(o.cyclesAhead)) o.cyclesAhead = 1;
+  o.hoursPerDay = Math.max(1, parseFloat(o.hoursPerDay) || 8);
+  o.updatedAt = Number(o.updatedAt) || 0;
+  return o;
+}
+const store = WebBackup.createStore({ key: OT_KEY, defaults: defaultOT, normalize: normalizeOT, snapshots: 12 });
+let ot = store.load();
+function saveOT() { store.save(ot); setPref("sync.dirty", "1"); scheduleSync(); }
+const countEntries = o => Object.values(o.entries || {}).reduce((s, a) => s + (Array.isArray(a) ? a.length : 0), 0);
+const hasData = o => countEntries(o) > 0 || ["acc", "paid", "train", "leave"].some(k => o.initial && o.initial[k]);
+function rekeyEntries() {
+  const all = Object.values(ot.entries).flat().filter(Boolean);
+  ot.entries = {};
+  for (const e of all) { const cs = cycleStartFor(e.date); (ot.entries[cs] = ot.entries[cs] || []).push(e); }
+}
 
-/* ---- date helpers (UTC-safe, date-only) ---- */
+/* ---- 日期 ---- */
+const WD = ["日", "一", "二", "三", "四", "五", "六"];
 function toUTC(iso) { const [y, m, d] = iso.split("-").map(Number); return Date.UTC(y, m - 1, d); }
 function isoOf(ms) { const d = new Date(ms); return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0"); }
 function addDays(iso, n) { return isoOf(toUTC(iso) + n * 86400000); }
 function daysBetween(a, b) { return Math.round((toUTC(b) - toUTC(a)) / 86400000); }
 function todayISO() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+const weekday = iso => WD[new Date(toUTC(iso)).getUTCDay()];
+const fmtMD = iso => { const [, m, d] = iso.split("-"); return `${+m}月${+d}日`; };
+const fmtYMD = iso => { const [y, m, d] = iso.split("-"); return `${+y}年${+m}月${+d}日`; };
+function fmtStamp(ms) { if (!ms) return "未有"; const d = new Date(ms); return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; }
+
+/* ---- 循環（50 日，有年份） ---- */
 function cycleStartFor(iso) { const k = Math.floor(daysBetween(ot.anchor, iso) / CYCLE_LEN); return addDays(ot.anchor, k * CYCLE_LEN); }
 const initialCycleStart = () => cycleStartFor(ot.initial.date);
+function currentCycle() { const init = initialCycleStart(), c = cycleStartFor(todayISO()); return c < init ? init : c; }
+const cycleEnd = cs => addDays(cs, CYCLE_LEN - 1);
+const cycleNo = cs => Math.floor(daysBetween(initialCycleStart(), cs) / CYCLE_LEN) + 1;
+function cycleName(cs) { const n = cycleNo(cs); return n >= 1 ? `第 ${n} 循環` : `起算前循環`; }
+function cycleRange(cs) {
+  const e = cycleEnd(cs);
+  return cs.slice(0, 4) === e.slice(0, 4) ? `${fmtYMD(cs)} – ${fmtMD(e)}` : `${fmtYMD(cs)} – ${fmtYMD(e)}`;
+}
+function shortRange(cs) { const e = cycleEnd(cs), f = s => s.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, "$1/$2/$3"); return `${f(cs)} – ${f(e)}`; }
+function cycleList() {
+  const init = initialCycleStart(), cur = currentCycle();
+  let first = init, last = addDays(cur, CYCLE_LEN * ot.cyclesAhead);
+  for (const [k, arr] of Object.entries(ot.entries)) { if (!arr || !arr.length) continue; if (k < first) first = k; if (k > last) last = k; }
+  const out = []; let c = first, g = 0;
+  while (c <= last && g++ < 2000) { out.push(c); c = addDays(c, CYCLE_LEN); }
+  return out;
+}
+function groupByYear(list) { const m = new Map(); for (const cs of list) { const y = cs.slice(0, 4); if (!m.has(y)) m.set(y, []); m.get(y).push(cs); } return m; }
+function addCycle() {
+  ot.cyclesAhead = Math.min(60, ot.cyclesAhead + 1); saveOT();
+  const list = cycleList(); viewCycle = list[list.length - 1];
+  UI.toast(`已加入${cycleName(viewCycle)}（${shortRange(viewCycle)}）`, "plus");
+  refreshView();
+}
 
-function fmtDateShort(iso) { const [, m, d] = iso.split("-"); return `${+m}月${+d}日`; }
-
-/* ---- hour / minute formatting ---- */
+/* ---- 鐘數 ---- */
 function hm(min) { const s = min < 0 ? "−" : ""; const a = Math.abs(Math.round(min)); return `${s}${Math.floor(a / 60)}:${String(a % 60).padStart(2, "0")}`; }
-function hmSigned(min) { if (min === 0) return "0:00"; return (min > 0 ? "+" : "") + hm(min); }
 function parseHM(str) {
-  str = (str || "").trim(); if (!str) return 0;
+  str = String(str || "").trim().replace(/：/g, ":").replace(/小時|鐘頭|時/g, "h").replace(/分鐘|分/g, "m").replace(/\s+/g, "");
+  if (!str) return 0;
   let sign = 1; if (str[0] === "-" || str[0] === "−") { sign = -1; str = str.slice(1); }
-  if (str.includes(":")) { const [h, m] = str.split(":"); return sign * ((parseInt(h || "0", 10) || 0) * 60 + (parseInt(m || "0", 10) || 0)); }
+  let m;
+  if ((m = str.match(/^(\d+(?:\.\d+)?)h(?:(\d+)m?)?$/i))) return sign * Math.round(parseFloat(m[1]) * 60 + (parseInt(m[2] || "0", 10)));
+  if ((m = str.match(/^(\d+)m$/i))) return sign * parseInt(m[1], 10);
+  if (str.includes(":")) { const [h, mm] = str.split(":"); return sign * ((parseInt(h || "0", 10) || 0) * 60 + (parseInt(mm || "0", 10) || 0)); }
   const hours = parseFloat(str); if (Number.isNaN(hours)) return 0;
   return sign * Math.round(hours * 60);
 }
 const daysToMin = d => Math.round(d * ot.hoursPerDay * 60);
 const minToDays = m => m / (ot.hoursPerDay * 60);
+const daysTxt = min => { const d = minToDays(min); return (Math.round(d * 100) / 100).toString(); };
 
-/* ---- balances ---- */
+/* ---- 結餘 ---- */
 function emptyBal() { return { acc: 0, paid: 0, train: 0, leave: 0 }; }
 function netOf(cycleStart) {
   const list = ot.entries[cycleStart] || [];
@@ -477,313 +1115,582 @@ function closingFrom(opening, n) {
     leave: opening.leave - n.leaveFromLeave
   };
 }
-/* carry rule: 累積 & 訓練 結轉；有錢 清零；假期 結轉 */
+/* 結轉：累積、訓練、假期結轉；有錢累積清零 */
 const carry = c => ({ acc: c.acc, paid: 0, train: c.train, leave: c.leave });
-
 function openingFor(cycleStart) {
   const init = initialCycleStart();
   if (daysBetween(init, cycleStart) < 0) return emptyBal();
-  let cur = init;
-  let opening = { acc: ot.initial.acc, paid: ot.initial.paid, train: ot.initial.train, leave: ot.initial.leave };
-  let guard = 0;
-  while (cur !== cycleStart && guard++ < 2000) {
-    const closing = closingFrom(opening, netOf(cur));
-    opening = carry(closing);
-    cur = addDays(cur, CYCLE_LEN);
-  }
+  let cur = init, opening = { acc: ot.initial.acc, paid: ot.initial.paid, train: ot.initial.train, leave: ot.initial.leave }, guard = 0;
+  while (cur !== cycleStart && guard++ < 2000) { opening = carry(closingFrom(opening, netOf(cur))); cur = addDays(cur, CYCLE_LEN); }
   return opening;
 }
 function closingFor(cycleStart) { return closingFrom(openingFor(cycleStart), netOf(cycleStart)); }
 
-/* ---- OT view state ---- */
-let viewCycle = null; // cycleStart ISO currently shown
-function currentCycle() { const t = todayISO(); const init = initialCycleStart(); return daysBetween(init, t) < 0 ? init : cycleStartFor(t); }
-
-function cycleOptions() {
-  const init = initialCycleStart();
-  const current = cycleStartFor(todayISO());
-  const last = daysBetween(init, current) < 0 ? init : current;
-  const opts = [];
-  let c = init, i = 1, guard = 0;
-  while (guard++ < 400) {
-    opts.push({ start: c, label: `循環 ${i}：${fmtDateShort(c)}–${fmtDateShort(addDays(c, CYCLE_LEN - 1))}` });
-    if (c === last) break;
-    c = addDays(c, CYCLE_LEN); i++;
-  }
-  // allow one future cycle
-  opts.push({ start: addDays(last, CYCLE_LEN), label: `循環 ${opts.length + 1}：${fmtDateShort(addDays(last, CYCLE_LEN))}–${fmtDateShort(addDays(last, 2 * CYCLE_LEN - 1))}` });
-  return opts;
-}
-
+/* ============================================================
+   睇超時紀錄
+   ============================================================ */
+let viewCycle = null;
 function renderOT() {
-  if (!viewCycle) viewCycle = currentCycle();
-  const body = $("ot-body"); body.replaceChildren();
-  const opts = cycleOptions();
-  if (!opts.find(o => o.start === viewCycle)) viewCycle = currentCycle();
-
-  // cycle navigation
-  const nav = document.createElement("div"); nav.className = "cycle-nav";
-  const prev = document.createElement("button"); prev.className = "nav-arrow"; prev.textContent = "‹";
-  const sel = document.createElement("select");
-  opts.forEach(o => { const op = document.createElement("option"); op.value = o.start; op.textContent = o.label; if (o.start === viewCycle) op.selected = true; sel.appendChild(op); });
-  const next = document.createElement("button"); next.className = "nav-arrow"; next.textContent = "›";
-  const idx = opts.findIndex(o => o.start === viewCycle);
-  prev.disabled = idx <= 0; next.disabled = idx >= opts.length - 1;
-  prev.onclick = () => { viewCycle = opts[idx - 1].start; renderOT(); };
-  next.onclick = () => { viewCycle = opts[idx + 1].start; renderOT(); };
-  sel.onchange = () => { viewCycle = sel.value; renderOT(); };
-  nav.append(prev, sel, next); body.appendChild(nav);
-
+  const list = cycleList();
+  if (!viewCycle || !list.includes(viewCycle)) viewCycle = currentCycle();
+  const idx = list.indexOf(viewCycle), cur = currentCycle(), years = groupByYear(list);
   const opening = openingFor(viewCycle), n = netOf(viewCycle), closing = closingFrom(opening, n);
+  const dayNo = daysBetween(viewCycle, todayISO()) + 1, isNow = dayNo >= 1 && dayNo <= CYCLE_LEN;
 
-  // summary cards
-  const cards = document.createElement("div"); cards.className = "cards";
-  cards.appendChild(balCard("累積時數", "acc", opening.acc, n.accAdd, n.accDed + n.leaveFromAcc, closing.acc, "結轉落下循環"));
-  cards.appendChild(balCard("有錢的累積時數", "paid", opening.paid, n.paidAdd, n.paidDed, closing.paid, "期末清零"));
-  cards.appendChild(balCard("訓練時數", "train", opening.train, n.trainAdd, n.trainDed, closing.train, "結轉落下循環"));
-  // leave card
-  const lc = document.createElement("div"); lc.className = "card leave";
-  const usedThis = n.leaveFromLeave;
-  lc.innerHTML = `<h3>假期（放咗）</h3><div class="big">${leaveText(usedThis)}</div><div class="flow">期初餘 ${leaveText(opening.leave)}　→　期末餘 <b>${leaveText(closing.leave)}</b></div>`;
-  cards.appendChild(lc);
-  body.appendChild(cards);
+  let opts = "";
+  for (const [y, arr] of years) opts += `<optgroup label="${y} 年">${arr.map(cs => `<option value="${cs}"${cs === viewCycle ? " selected" : ""}>${cycleName(cs)}（${shortRange(cs)}）</option>`).join("")}</optgroup>`;
+  opts += `<option value="__add">＋ 加入下一個循環</option>`;
 
-  // entries table
-  const st = document.createElement("div"); st.className = "section-title"; st.innerHTML = `<span>每日紀錄</span><span style="color:var(--muted);font-weight:400;font-size:.8rem">${fmtDateShort(viewCycle)} 起 50 日</span>`;
-  body.appendChild(st);
+  const card = (k, big, f1, f2, neg) => `<div class="card" style="--c:${CATS[k].c}"><div class="card-h">${badge(k)}<span>${CATS[k].long}</span></div>
+    <div class="card-v num${neg ? " neg" : ""}">${big}</div><div class="card-f num">${f1}</div><div class="card-f2">${f2}</div></div>`;
+  const flow = (o, a, d) => `期初 ${hm(o)}<br>+${hm(a)}　−${hm(d)}`;
 
-  const list = (ot.entries[viewCycle] || []).slice().sort((a, b) => a.date < b.date ? -1 : 1);
-  const wrap = document.createElement("div"); wrap.className = "table-wrap";
-  if (!list.length) {
-    const em = document.createElement("div"); em.className = "empty"; em.textContent = "未有紀錄。㩒下面「＋ 加入一日」。";
-    wrap.appendChild(em);
-  } else {
-    const table = document.createElement("table");
-    table.innerHTML = `<thead><tr><th class="date">日期</th><th>累積</th><th>有錢</th><th>訓練</th><th>放假</th><th class="date">備註</th></tr></thead>`;
-    const tb = document.createElement("tbody");
-    for (const e of list) {
-      const tr = document.createElement("tr"); tr.className = "entry";
-      const accNet = e.add.acc - e.ded.acc - (e.leave && e.leave.target === "acc" ? e.leave.minutes : 0);
-      const paidNet = e.add.paid - e.ded.paid, trainNet = e.add.train - e.ded.train;
-      const lv = e.leave ? (e.leave.target === "leave" ? "假 " : "累 ") + leaveRaw(e.leave) : "";
-      tr.innerHTML = `<td class="date">${fmtDateShort(e.date)}</td>${cell(accNet)}${cell(paidNet)}${cell(trainNet)}<td>${lv}</td><td class="date note-cell">${escapeHtml(e.note || "")}</td>`;
-      tr.onclick = () => openEntryModal(e);
-      tb.appendChild(tr);
+  const recs = (ot.entries[viewCycle] || []).slice().sort((a, b) => a.date === b.date ? 0 : (a.date < b.date ? 1 : -1));
+  const recRows = recs.length ? recs.map(e => {
+    const chips = [];
+    for (const k of ["acc", "paid", "train"]) {
+      if (e.add[k]) chips.push(`<span class="chip num" style="--c:${CATS[k].c}">${CATS[k].short} +${hm(e.add[k])}</span>`);
+      if (e.ded[k]) chips.push(`<span class="chip num" style="--c:${CATS[k].c}">${CATS[k].short} −${hm(e.ded[k])}</span>`);
     }
-    table.appendChild(tb); wrap.appendChild(table);
+    if (e.leave) chips.push(`<span class="chip num" style="--c:${CATS.leave.c}">${e.leave.target === "acc" ? "假（扣累）" : "假"} ${e.leave.unit === "day" ? (+e.leave.amount) + " 日" : hm(e.leave.minutes)}</span>`);
+    if (!chips.length) chips.push(`<span class="chip" style="--c:var(--gray)">冇變化</span>`);
+    return `<button class="row rec" data-id="${esc(e.id)}"><div class="main"><div class="t">${fmtMD(e.date)}<span class="wd">星期${weekday(e.date)}</span></div>${e.note ? `<div class="sub">${esc(e.note)}</div>` : ""}</div>
+      <div class="chips">${chips.join("")}</div>${ic("chevR", "chev")}</button>`;
+  }).join("") : `<div class="row empty-row">呢個循環未有紀錄</div>`;
+
+  let cycSections = "";
+  for (const [y, arr] of [...years].reverse()) {
+    cycSections += `<div class="section"><div class="section-h">${y} 年開始嘅循環</div><div class="group">${arr.slice().reverse().map(cs => {
+      const c = closingFor(cs);
+      return `<button class="row" data-cyc="${cs}"><div class="main"><div class="t">${cycleName(cs)} ${cs === cur ? '<span class="tag">今期</span>' : ""}</div><div class="sub num">${shortRange(cs)}</div></div>
+        <div class="v cyc-bal num">累 ${hm(c.acc)}<br>錢 ${hm(c.paid)} · 訓 ${hm(c.train)}</div>${cs === viewCycle ? `<span style="color:var(--tint)">${ic("check")}</span>` : ic("chevR", "chev")}</button>`;
+    }).join("")}</div></div>`;
   }
-  body.appendChild(wrap);
 
-  // settings panel
-  body.appendChild(settingsPanel());
-  body.appendChild(pinPanel());
-  renderCycleList(body);
-}
-function cell(min) { if (!min) return `<td style="color:var(--faint)">–</td>`; return `<td class="${min > 0 ? "pos" : "neg"}">${hmSigned(min)}</td>`; }
-function balCard(title, cls, open, add, ded, close, note) {
-  const d = document.createElement("div"); d.className = "card " + cls;
-  d.innerHTML = `<h3>${title}</h3><div class="big">${hm(close)}</div><div class="flow">期初 ${hm(open)}　<span class="pos">+${hm(add)}</span>　<span class="neg">−${hm(ded)}</span><br>${note}</div>`;
-  return d;
-}
-function leaveText(min) { if (!min) return "0"; return `${hm(min)}（${minToDays(min).toFixed(2).replace(/\.00$/, "")} 日）`; }
-function leaveRaw(l) { return l.unit === "day" ? `${(+l.amount)} 日` : hm(l.minutes); }
-function escapeHtml(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+  $("ot-body").innerHTML = `
+    <div class="cyc-switch">
+      <button class="round-btn" id="cy-prev" aria-label="上一個循環" ${idx <= 0 ? "disabled" : ""}>${ic("chevL")}</button>
+      <div class="cyc-mid"><div class="n">${cycleName(viewCycle)}${viewCycle === cur ? '<span class="tag">今期</span>' : ""}</div><div class="r num">${shortRange(viewCycle)}</div>
+        <span class="pick">${ic("updown")}</span><select id="cy-sel" aria-label="揀循環">${opts}</select></div>
+      <button class="round-btn" id="cy-next" aria-label="下一個循環" ${idx >= list.length - 1 ? "disabled" : ""}>${ic("chevR")}</button>
+    </div>
+    ${isNow ? `<div class="progress"><div class="bar"><i style="width:${(dayNo / CYCLE_LEN * 100).toFixed(1)}%"></i></div><div class="lbl num"><span>今日係第 ${dayNo} 日</span><span>仲有 ${CYCLE_LEN - dayNo} 日完</span></div></div>` : ""}
+    <div class="cards">
+      ${card("acc", hm(closing.acc), flow(opening.acc, n.accAdd, n.accDed + n.leaveFromAcc), "結轉到下個循環", closing.acc < 0)}
+      ${card("paid", hm(closing.paid), flow(opening.paid, n.paidAdd, n.paidDed), "循環完結清零", closing.paid < 0)}
+      ${card("train", hm(closing.train), flow(opening.train, n.trainAdd, n.trainDed), "結轉到下個循環", closing.train < 0)}
+      ${card("leave", `${hm(closing.leave)}<small>${daysTxt(closing.leave)} 日</small>`, `期初 ${hm(opening.leave)}<br>放咗 ${hm(n.leaveFromLeave)}`, "結轉到下個循環", closing.leave < 0)}
+    </div>
+    <div class="section"><div class="section-h"><span>每日紀錄（${recs.length}）</span><button class="bar-btn" id="ot-add2">${ic("plus")} 加入</button></div>
+      <div class="group">${recRows}</div></div>
+    ${cycSections}
+    <div class="section"><div class="group"><button class="row center" id="cy-add">${ic("plus")} 加入下一個循環</button></div>
+      <div class="section-f">預先加入未來嘅循環，就可以提早入嗰啲日子嘅紀錄（例如已知嘅假期）。</div></div>`;
 
-function settingsPanel() {
-  const d = document.createElement("details"); d.className = "panel";
-  d.innerHTML = `<summary>設定（期初結餘、循環起點）</summary>
-    <div class="help hint">期初結餘只填第一個循環；之後各循環自動由上一個結轉過嚟。</div>
-    <div class="field"><label>第一個循環起日</label><input type="date" id="set-date" value="${ot.initial.date}"></div>
-    <div class="field"><label>期初・累積時數 (H:MM)</label><input id="set-acc" value="${hm(ot.initial.acc)}"></div>
-    <div class="field"><label>期初・有錢累積 (H:MM)</label><input id="set-paid" value="${hm(ot.initial.paid)}"></div>
-    <div class="field"><label>期初・訓練時數 (H:MM)</label><input id="set-train" value="${hm(ot.initial.train)}"></div>
-    <div class="field"><label>期初・假期餘 (H:MM，可留 0)</label><input id="set-leave" value="${hm(ot.initial.leave)}"></div>
-    <div class="field"><label>每日時數（日↔鐘換算）</label><input id="set-hpd" value="${ot.hoursPerDay}"></div>
-    <div class="field"><label>循環錨點日（通常同起日一樣）</label><input type="date" id="set-anchor" value="${ot.anchor}"></div>
-    <div class="modal-actions"><button class="btn-primary" id="set-save">儲存設定</button></div>`;
-  d.querySelector("#set-save").onclick = () => {
-    ot.initial.date = $("set-date").value || ot.initial.date;
-    ot.initial.acc = parseHM($("set-acc").value);
-    ot.initial.paid = parseHM($("set-paid").value);
-    ot.initial.train = parseHM($("set-train").value);
-    ot.initial.leave = parseHM($("set-leave").value);
-    ot.hoursPerDay = Math.max(1, parseFloat($("set-hpd").value) || 8);
-    ot.anchor = $("set-anchor").value || ot.anchor;
-    saveOT(); viewCycle = null; renderOT();
-  };
-  return d;
+  $("cy-prev").onclick = () => { viewCycle = list[idx - 1]; renderOT(); };
+  $("cy-next").onclick = () => { viewCycle = list[idx + 1]; renderOT(); };
+  $("cy-sel").onchange = ev => { if (ev.target.value === "__add") addCycle(); else { viewCycle = ev.target.value; renderOT(); } };
+  $("cy-add").onclick = addCycle;
+  $("ot-add2").onclick = () => openEntrySheet(null);
+  $("ot-body").querySelectorAll("[data-cyc]").forEach(b => b.onclick = () => { viewCycle = b.dataset.cyc; renderOT(); $("ot-scroll").scrollTo({ top: 0, behavior: "smooth" }); });
+  $("ot-body").querySelectorAll(".rec[data-id]").forEach(b => b.onclick = () => { const e = (ot.entries[viewCycle] || []).find(x => x.id === b.dataset.id); if (e) openEntrySheet(e); });
 }
-function pinPanel() {
-  const d = document.createElement("details"); d.className = "panel";
-  const on = pinIsEnabled();
-  d.innerHTML = `<summary>PIN 鎖（開程式要密碼）</summary>
-    <div class="toggle-row"><input type="checkbox" id="pin-toggle" ${on ? "checked" : ""}><label for="pin-toggle">開啟 PIN 鎖</label></div>
-    <div class="help hint">密碼：<b>24624046</b>。開啟後，下次開程式要輸入密碼；同一部機入一次就得。暫時唔需要可以熄咗佢。密碼寫喺網頁原始碼，只係擋普通人，唔係真保安。</div>`;
-  d.querySelector("#pin-toggle").onchange = ev => {
-    try {
-      if (ev.target.checked) { localStorage.setItem(PIN_ENABLED, "1"); localStorage.removeItem(PIN_KEY); }
-      else { localStorage.removeItem(PIN_ENABLED); localStorage.removeItem(PIN_KEY); }
-    } catch (e) {}
-  };
-  return d;
-}
-function renderCycleList(body) {
-  const d = document.createElement("details"); d.className = "panel";
-  let rows = "";
-  for (const o of cycleOptions()) {
-    const c = closingFor(o.start);
-    rows += `<div class="field" style="cursor:pointer" data-c="${o.start}"><label>${o.label}</label><span style="font-size:.8rem;font-variant-numeric:tabular-nums">累 ${hm(c.acc)}・錢 ${hm(c.paid)}・訓 ${hm(c.train)}</span></div>`;
-  }
-  d.innerHTML = `<summary>循環一覽（結餘）</summary>${rows}`;
-  d.querySelectorAll("[data-c]").forEach(el => el.onclick = () => { viewCycle = el.dataset.c; renderOT(); window.scrollTo(0, 0); $("ot-body").scrollTop = 0; });
-  body.appendChild(d);
-}
+$("ot-add").onclick = () => openEntrySheet(null);
 
-/* ---- entry modal ---- */
-function blankEntry() { return { id: "e" + Date.now() + Math.random().toString(36).slice(2, 6), date: defaultEntryDate(), add: { acc: 0, paid: 0, train: 0 }, ded: { acc: 0, paid: 0, train: 0 }, leave: null, note: "" }; }
-function defaultEntryDate() { const t = todayISO(); const cs = cycleStartFor(t); if (cs === viewCycle) return t; return viewCycle; }
-function openEntryModal(existing) {
-  const e = existing ? JSON.parse(JSON.stringify(existing)) : blankEntry();
+/* ---- 加入／修改一日 ---- */
+function blankEntry() { return { id: "e" + Date.now() + Math.random().toString(36).slice(2, 6), date: todayISO(), add: { acc: 0, paid: 0, train: 0 }, ded: { acc: 0, paid: 0, train: 0 }, leave: null, note: "" }; }
+function defaultEntryDate() { const t = todayISO(); return cycleStartFor(t) === viewCycle || !viewCycle ? t : viewCycle; }
+function openEntrySheet(existing, preset) {
+  const e = existing ? clone(existing) : Object.assign(blankEntry(), { date: defaultEntryDate() });
+  if (preset) Object.assign(e, preset);
   const isNew = !existing;
-  const m = $("modal");
-  const dedOpen = e.ded.acc || e.ded.paid || e.ded.train;
-  const lvOpen = !!e.leave;
-  m.innerHTML = `
-    <h2>${isNew ? "加入一日" : "修改紀錄"}</h2>
-    <div class="sub">準時收工就唔使填，當冇變化。加班／得到時數就填返。</div>
-    <input type="date" class="full" id="m-date" value="${e.date}">
-    <div class="sub" style="margin:4px 0 6px">當日得到時數（可只填累積）</div>
-    <div class="row3">
-      <label class="inp"><span>累積</span><input id="m-acc" inputmode="decimal" placeholder="0:00" value="${e.add.acc ? hm(e.add.acc) : ""}"></label>
-      <label class="inp"><span>有錢累積</span><input id="m-paid" inputmode="decimal" placeholder="0:00" value="${e.add.paid ? hm(e.add.paid) : ""}"></label>
-      <label class="inp"><span>訓練</span><input id="m-train" inputmode="decimal" placeholder="0:00" value="${e.add.train ? hm(e.add.train) : ""}"></label>
-    </div>
-    <div class="toggle-row"><input type="checkbox" id="m-ded-on" ${dedOpen ? "checked" : ""}><label for="m-ded-on">扣鐘（減返時數）</label></div>
-    <div id="m-ded" class="${dedOpen ? "" : "hidden"}">
-      <div class="row3">
-        <label class="inp"><span>扣累積</span><input id="m-dacc" inputmode="decimal" placeholder="0:00" value="${e.ded.acc ? hm(e.ded.acc) : ""}"></label>
-        <label class="inp"><span>扣有錢</span><input id="m-dpaid" inputmode="decimal" placeholder="0:00" value="${e.ded.paid ? hm(e.ded.paid) : ""}"></label>
-        <label class="inp"><span>扣訓練</span><input id="m-dtrain" inputmode="decimal" placeholder="0:00" value="${e.ded.train ? hm(e.ded.train) : ""}"></label>
-      </div>
-    </div>
-    <div class="toggle-row"><input type="checkbox" id="m-lv-on" ${lvOpen ? "checked" : ""}><label for="m-lv-on">放假</label></div>
-    <div id="m-lv" class="${lvOpen ? "" : "hidden"}">
-      <div class="sub" style="margin:2px 0 6px">扣邊度</div>
-      <div class="seg" id="m-lv-target">
-        <button type="button" data-t="leave" class="${!e.leave || e.leave.target === "leave" ? "on" : ""}">扣假期</button>
-        <button type="button" data-t="acc" class="${e.leave && e.leave.target === "acc" ? "on" : ""}">扣累積時數</button>
-      </div>
-      <div class="sub" style="margin:2px 0 6px">單位</div>
-      <div class="seg" id="m-lv-unit">
-        <button type="button" data-u="day" class="${!e.leave || e.leave.unit === "day" ? "on" : ""}">日</button>
-        <button type="button" data-u="hour" class="${e.leave && e.leave.unit === "hour" ? "on" : ""}">鐘數 (H:MM)</button>
-      </div>
-      <input class="full" id="m-lv-amt" inputmode="decimal" placeholder="數量" value="${e.leave ? e.leave.amount : ""}">
-    </div>
-    <input class="full" id="m-note" placeholder="備註（例如 當更 / 加班原因）" value="${escapeHtml(e.note || "")}">
-    <div class="modal-actions">
-      ${isNew ? "" : '<button class="btn-danger" id="m-del">刪除</button>'}
-      <button class="btn-secondary" id="m-cancel">取消</button>
-      <button class="btn-primary" id="m-save">儲存</button>
-    </div>`;
-  $("modal-bg").classList.add("show");
-  $("m-ded-on").onchange = ev => $("m-ded").classList.toggle("hidden", !ev.target.checked);
-  $("m-lv-on").onchange = ev => $("m-lv").classList.toggle("hidden", !ev.target.checked);
+  const dedOn = !!(e.ded.acc || e.ded.paid || e.ded.train), lvOn = !!e.leave;
   let lvTarget = (e.leave && e.leave.target) || "leave", lvUnit = (e.leave && e.leave.unit) || "day";
-  m.querySelectorAll("#m-lv-target button").forEach(b => b.onclick = () => { lvTarget = b.dataset.t; m.querySelectorAll("#m-lv-target button").forEach(x => x.classList.toggle("on", x === b)); });
-  m.querySelectorAll("#m-lv-unit button").forEach(b => b.onclick = () => { lvUnit = b.dataset.u; m.querySelectorAll("#m-lv-unit button").forEach(x => x.classList.toggle("on", x === b)); });
-  $("m-cancel").onclick = closeModal;
-  if ($("m-del")) $("m-del").onclick = () => { removeEntry(e); closeModal(); };
-  $("m-save").onclick = () => {
-    const out = blankEntry(); out.id = e.id;
-    out.date = $("m-date").value || e.date;
-    out.add = { acc: parseHM($("m-acc").value), paid: parseHM($("m-paid").value), train: parseHM($("m-train").value) };
-    out.ded = $("m-ded-on").checked ? { acc: parseHM($("m-dacc").value), paid: parseHM($("m-dpaid").value), train: parseHM($("m-dtrain").value) } : { acc: 0, paid: 0, train: 0 };
-    if ($("m-lv-on").checked) {
-      const amt = parseFloat($("m-lv-amt").value) || 0;
-      const minutes = lvUnit === "day" ? daysToMin(amt) : parseHM($("m-lv-amt").value);
-      out.leave = amt ? { target: lvTarget, unit: lvUnit, amount: amt, minutes } : null;
-      if (lvUnit === "hour") out.leave = minutes ? { target: lvTarget, unit: "hour", amount: $("m-lv-amt").value, minutes } : null;
-    } else out.leave = null;
-    out.note = $("m-note").value.trim();
-    saveEntry(existing, out); closeModal();
-  };
-}
-function closeModal() { $("modal-bg").classList.remove("show"); }
-$("modal-bg").addEventListener("click", e => { if (e.target === $("modal-bg")) closeModal(); });
+  const v = x => x ? hm(x) : "";
+  const inRow = (k, id, val, pre = "") => `<label class="row">${badge(k)}<span class="main t">${pre}${CATS[k].label}</span><input id="${id}" class="num" inputmode="decimal" placeholder="0:00" value="${val}"></label>`;
+  const html = `
+    <div class="section"><div class="group icons"><label class="row"><span class="badge sm" style="background:var(--red)">${ic("calendar")}</span><span class="main t">日期</span><input type="date" id="m-date" value="${e.date}"></label></div>
+      <div class="section-f num" id="m-cyc"></div></div>
+    <div class="section"><div class="section-h">得到時數</div><div class="group icons">${inRow("acc", "m-acc", v(e.add.acc))}${inRow("paid", "m-paid", v(e.add.paid))}${inRow("train", "m-train", v(e.add.train))}</div>
+      <div class="section-f">可以入 1:30、1.5（小時）或者 90分。準時收工就唔使填。</div></div>
+    <div class="section"><div class="group icons">
+      <label class="row"><span class="badge sm" style="background:var(--red)">${ic("minus")}</span><span class="main t">扣鐘</span><span class="sw"><input type="checkbox" id="m-ded-on"${dedOn ? " checked" : ""}><span></span></span></label>
+      <div class="rows${dedOn ? "" : " hidden"}" id="m-ded">${inRow("acc", "m-dacc", v(e.ded.acc), "扣")}${inRow("paid", "m-dpaid", v(e.ded.paid), "扣")}${inRow("train", "m-dtrain", v(e.ded.train), "扣")}</div></div></div>
+    <div class="section"><div class="group icons">
+      <label class="row">${badge("leave")}<span class="main t">放假</span><span class="sw"><input type="checkbox" id="m-lv-on"${lvOn ? " checked" : ""}><span></span></span></label>
+      <div class="rows${lvOn ? "" : " hidden"}" id="m-lv">
+        <div class="row"><div class="seg" id="m-lv-target"><button type="button" data-t="leave">扣假期</button><button type="button" data-t="acc">扣累積時數</button></div></div>
+        <div class="row"><div class="seg" id="m-lv-unit"><button type="button" data-u="day">日</button><button type="button" data-u="hour">鐘數</button></div></div>
+        <label class="row"><span class="main t">數量</span><input id="m-lv-amt" class="num" inputmode="decimal" placeholder="${lvUnit === "day" ? "1" : "0:00"}" value="${e.leave ? esc(e.leave.amount) : ""}"></label>
+      </div></div><div class="section-f" id="m-lv-f"></div></div>
+    <div class="section"><div class="section-h">備註</div><div class="group"><label class="row"><input id="m-note" class="note" placeholder="例如 當更、加班原因" value="${esc(e.note || "")}"></label></div></div>
+    ${isNew ? "" : `<div class="section"><div class="group"><button type="button" class="row danger" id="m-del">刪除呢日紀錄</button></div></div>`}`;
 
-function removeEntry(e) {
-  for (const k of Object.keys(ot.entries)) ot.entries[k] = (ot.entries[k] || []).filter(x => x.id !== e.id);
-  saveOT(); renderOT();
+  const sh = UI.openSheet({
+    title: isNew ? "加入紀錄" : "修改紀錄", right: "儲存", html,
+    onRight: close => {
+      const out = blankEntry(); out.id = e.id;
+      out.date = q("#m-date").value || e.date;
+      out.add = { acc: parseHM(q("#m-acc").value), paid: parseHM(q("#m-paid").value), train: parseHM(q("#m-train").value) };
+      out.ded = q("#m-ded-on").checked ? { acc: parseHM(q("#m-dacc").value), paid: parseHM(q("#m-dpaid").value), train: parseHM(q("#m-dtrain").value) } : { acc: 0, paid: 0, train: 0 };
+      out.leave = null;
+      if (q("#m-lv-on").checked) {
+        const raw = q("#m-lv-amt").value.trim();
+        if (lvUnit === "day") { const amt = parseFloat(raw) || 0; if (amt) out.leave = { target: lvTarget, unit: "day", amount: amt, minutes: daysToMin(amt) }; }
+        else { const mins = parseHM(raw); if (mins) out.leave = { target: lvTarget, unit: "hour", amount: raw, minutes: mins }; }
+      }
+      out.note = q("#m-note").value.trim();
+      saveEntry(existing, out); close();
+      UI.toast(isNew ? `已加入 ${fmtMD(out.date)}` : "已儲存");
+    }
+  });
+  const q = s => sh.el.querySelector(s);
+  const updCyc = () => { const d = q("#m-date").value || e.date, cs = cycleStartFor(d); q("#m-cyc").textContent = `星期${weekday(d)} · ${cycleName(cs)}（${cycleRange(cs)}）`; };
+  const updSeg = () => {
+    sh.el.querySelectorAll("#m-lv-target button").forEach(b => b.classList.toggle("on", b.dataset.t === lvTarget));
+    sh.el.querySelectorAll("#m-lv-unit button").forEach(b => b.classList.toggle("on", b.dataset.u === lvUnit));
+    q("#m-lv-amt").placeholder = lvUnit === "day" ? "1" : "0:00";
+    q("#m-lv-f").textContent = q("#m-lv-on").checked ? (lvUnit === "day" ? `1 日 = ${ot.hoursPerDay} 小時（可以喺設定改）。` : "入鐘數，例如 4:00。") : "";
+  };
+  updCyc(); updSeg();
+  q("#m-date").onchange = updCyc;
+  q("#m-ded-on").onchange = ev => q("#m-ded").classList.toggle("hidden", !ev.target.checked);
+  q("#m-lv-on").onchange = ev => { q("#m-lv").classList.toggle("hidden", !ev.target.checked); updSeg(); };
+  sh.el.querySelectorAll("#m-lv-target button").forEach(b => b.onclick = () => { lvTarget = b.dataset.t; updSeg(); });
+  sh.el.querySelectorAll("#m-lv-unit button").forEach(b => b.onclick = () => { lvUnit = b.dataset.u; updSeg(); });
+  if (q("#m-del")) q("#m-del").onclick = () => UI.actionSheet({ title: `刪除 ${fmtMD(e.date)} 嘅紀錄？`, actions: [{ label: "刪除", style: "destructive", onClick: () => { removeEntry(e); sh.close(); UI.toast("已刪除", "trash"); } }] });
 }
+function removeEntry(e) { for (const k of Object.keys(ot.entries)) ot.entries[k] = (ot.entries[k] || []).filter(x => x.id !== e.id); saveOT(); refreshView(); }
 function saveEntry(old, out) {
   if (old) for (const k of Object.keys(ot.entries)) ot.entries[k] = (ot.entries[k] || []).filter(x => x.id !== out.id);
   const cs = cycleStartFor(out.date);
   (ot.entries[cs] = ot.entries[cs] || []).push(out);
-  saveOT(); viewCycle = cs; renderOT();
+  if (cs > addDays(currentCycle(), CYCLE_LEN * ot.cyclesAhead)) ot.cyclesAhead = Math.min(60, daysBetween(currentCycle(), cs) / CYCLE_LEN);
+  saveOT(); if ($("view-ot").classList.contains("active")) viewCycle = cs; refreshView();
 }
-
-/* ---- export / import ---- */
-$("ot-export").onclick = () => {
-  const blob = new Blob([JSON.stringify(ot, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a"); a.href = url; a.download = "超時記錄.json"; document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
-};
-$("ot-import").onclick = () => $("file-input").click();
-$("file-input").onchange = e => {
-  const f = e.target.files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = () => { try { const data = JSON.parse(r.result); if (data && data.initial) { ot = Object.assign(defaultOT(), data); saveOT(); viewCycle = null; renderOT(); } } catch (err) { alert("檔案格式唔啱"); } };
-  r.readAsText(f); e.target.value = "";
-};
-$("ot-add").onclick = () => openEntryModal(null);
 
 /* ============================================================
-   Routing + PIN
+   入超時紀錄（主頁）：揀一項 → 入時間／分鐘 → 按掣
    ============================================================ */
-function show(view) {
-  $("view-calc").classList.toggle("active", view === "calc");
-  $("view-ot").classList.toggle("active", view === "ot");
-  if (view === "ot") { viewCycle = viewCycle || currentCycle(); renderOT(); }
-  else renderCalc();
+const PARTS = ["acc", "paid", "train"];
+let addPart = "acc", addDate = "", addEntry = "";
+function parseAmt(t) { if (!t) return 0; if (/[hm]/.test(t)) { const v = parseEntry(t); return v ? v.min : 0; } return parseInt(t, 10) || 0; }
+const amtText = t => t.replace("h", "時").replace("m", "分");
+function renderAdd() {
+  if (!addDate) addDate = todayISO();
+  const cs = cycleStartFor(addDate), cl = closingFor(cs), isToday = addDate === todayISO();
+  $("add-date").value = addDate;
+  $("add-date-t").innerHTML = `${fmtYMD(addDate)} 星期${weekday(addDate)}${isToday ? ' <span class="tag">今日</span>' : ""}`;
+  $("add-date-s").textContent = `${cycleName(cs)} · ${shortRange(cs)}`;
+  $("add-today").classList.toggle("hidden", isToday);
+  $("parts").innerHTML = PARTS.map(k => `<button class="part${k === addPart ? " on" : ""}" data-part="${k}" style="--c:${CATS[k].c}">
+    <div class="ph">${badge(k)}<span>${CATS[k].label}</span></div><div class="pv num${cl[k] < 0 ? " neg" : ""}">${hm(cl[k])}</div></button>`).join("");
+  const min = parseAmt(addEntry);
+  $("add-to").innerHTML = `入去 <b style="--c:${CATS[addPart].c}">${CATS[addPart].label}</b>`;
+  $("add-amt").textContent = addEntry ? amtText(addEntry) + (/[hm]/.test(addEntry) ? "" : " 分") : "0";
+  $("add-pre").textContent = min ? `＝ ${hm(min)}（${min} 分鐘）` : "按數字再按「時」「分」；只按數字就當分鐘";
 }
-function route() { show(location.hash === "#ot" ? "ot" : "calc"); }
-window.addEventListener("hashchange", route);
-$("go-ot").onclick = () => { location.hash = "ot"; };
-$("ot-back").onclick = () => { location.hash = ""; };
+function addPress(k) {
+  if (/^\d+$/.test(k)) { if (addEntry.endsWith("m")) return; if (addEntry.replace(/\D/g, "").length + k.length > 5) return; addEntry += k; }
+  else if (k === "h") { if (!/\d$/.test(addEntry) || /[hm]/.test(addEntry)) return; addEntry += "h"; }
+  else if (k === "m") { if (!/\d$/.test(addEntry) || addEntry.includes("m")) return; addEntry += "m"; }
+  else if (k === "back") addEntry = addEntry.slice(0, -1);
+  else if (k === "clear") addEntry = "";
+  renderAdd();
+}
+function quickApply(kind) {
+  const min = parseAmt(addEntry);
+  if (!min) { UI.toast("請先入時間或者分鐘", "info"); return; }
+  const cs = cycleStartFor(addDate);
+  const list = ot.entries[cs] = ot.entries[cs] || [];
+  let e = list.find(x => x.date === addDate);
+  if (!e) { e = blankEntry(); e.date = addDate; list.push(e); }
+  (kind === "add" ? e.add : e.ded)[addPart] += min;
+  saveOT();
+  UI.toast(`${kind === "add" ? "已加入" : "已扣"} ${CATS[addPart].label} ${hm(min)}（${fmtMD(addDate)}）`, kind === "add" ? "check" : "minus");
+  addEntry = ""; renderAdd();
+}
+$("add-keys").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b) addPress(b.dataset.k); });
+$("parts").addEventListener("click", e => { const b = e.target.closest("button[data-part]"); if (b) { addPart = b.dataset.part; renderAdd(); } });
+$("add-date").addEventListener("change", e => { addDate = e.target.value || todayISO(); renderAdd(); });
+$("add-date").addEventListener("click", e => { try { e.target.showPicker && e.target.showPicker(); } catch (err) {} });
+$("add-today").addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); addDate = todayISO(); renderAdd(); });
+$("a-add").onclick = () => quickApply("add");
+$("a-ded").onclick = () => quickApply("ded");
+$("a-lv").onclick = () => openEntrySheet(null, { date: addDate, leave: { target: "leave", unit: "day", amount: "", minutes: 0 } });
 
-const PIN_CODE = "24624046", PIN_KEY = "timecalc.pinOK", PIN_ENABLED = "timecalc.pinEnabled";
-function pinIsEnabled() { try { return localStorage.getItem(PIN_ENABLED) === "1"; } catch (e) { return false; } }
-(function pinGate() {
-  if (!pinIsEnabled()) { start(); return; }
-  let ok = false; try { ok = localStorage.getItem(PIN_KEY) === "1"; } catch (e) {}
-  if (ok) { start(); return; }
-  const N = PIN_CODE.length;
-  const gate = $("gate"); gate.hidden = false;
-  let typed = ""; const dots = [...document.querySelectorAll("#dots .dot")], msg = $("gate-msg");
+/* ============================================================
+   Google Drive 同步
+   ============================================================ */
+const googleClientId = () => GOOGLE_CLIENT_ID || pref("gdrive.clientId") || "";
+const drive = GoogleDriveSync.create({
+  clientId: googleClientId(), fileName: DRIVE_FILE, storageKey: "timecalc.gdrive",
+  redirectUri: location.origin + location.pathname.replace(/index\.html$/, "")
+});
+const SY = { busy: false, again: false, timer: 0, state: "idle", err: "" };
+const autoSync = () => pref("sync.auto") !== "0";
+function scheduleSync() {
+  if (!drive.isConnected() || !autoSync()) return;
+  if (!drive.tokenValid()) { SY.state = "needAuth"; refreshSyncUI(); return; }
+  clearTimeout(SY.timer); SY.timer = setTimeout(() => syncNow(), 1200);
+}
+function setSynced(at) { setPref("sync.seen", at || 0); setPref("sync.dirty", null); setPref("sync.last", Date.now()); }
+async function pushLocal() { await drive.save(JSON.stringify(ot, null, 2)); setSynced(ot.updatedAt); }
+function applyRemote(r, msg = "已由 Google Drive 更新") {
+  store.snapshot(clone(ot), { force: true, label: "同步前" });
+  ot = r; store.save(ot, { keepTime: true }); setSynced(ot.updatedAt);
+  viewCycle = null; refreshView(); UI.toast(msg, "cloud");
+}
+async function syncNow({ manual = false } = {}) {
+  if (SY.busy) { SY.again = true; return; }
+  if (!drive.isConnected()) return;
+  if (!drive.tokenValid()) { SY.state = "needAuth"; refreshSyncUI(); if (manual) driveSignIn(false); return; }
+  SY.busy = true; SY.state = "syncing"; refreshSyncUI();
+  let conflict = null;
+  try {
+    const remote = await drive.load();
+    let r = null;
+    if (remote) { try { const j = JSON.parse(remote.text); if (j && j.initial && j.entries) r = normalizeOT(j); } catch (e) {} }
+    const dirty = pref("sync.dirty") === "1", seen = Number(pref("sync.seen") || 0);
+    const rAt = r ? r.updatedAt : 0, lAt = ot.updatedAt || 0;
+    if (!r) await pushLocal();
+    else if (rAt === lAt) setSynced(rAt);
+    else if (!hasData(ot)) applyRemote(r);
+    else if (!dirty) { if (rAt > lAt) applyRemote(r); else await pushLocal(); }
+    else if (rAt <= seen || !hasData(r)) await pushLocal();
+    else conflict = r;
+    SY.state = conflict ? "conflict" : "ok"; SY.err = "";
+    if (manual && !conflict) UI.toast("已同步", "cloud");
+  } catch (e) {
+    SY.state = e.code === "auth" ? "needAuth" : (navigator.onLine ? "error" : "offline"); SY.err = e.message || String(e);
+    if (manual) UI.toast(SY.state === "needAuth" ? "要重新登入 Google" : "同步唔到：" + SY.err, "warn");
+  }
+  SY.busy = false; refreshSyncUI();
+  if (conflict) askConflict(conflict);
+  if (SY.again) { SY.again = false; scheduleSync(); }
+}
+function askConflict(r) {
+  UI.actionSheet({
+    title: "Google Drive 同呢部機嘅資料唔同",
+    message: `Google Drive：${fmtStamp(r.updatedAt)}（${countEntries(r)} 日紀錄）\n呢部機：${fmtStamp(ot.updatedAt)}（${countEntries(ot)} 日紀錄）`,
+    actions: [
+      { label: "用 Google Drive 嘅版本", sub: "呢部機而家嘅資料會先備份", onClick: () => { applyRemote(r); SY.state = "ok"; refreshSyncUI(); } },
+      { label: "用呢部機嘅版本", sub: "上載並覆蓋 Google Drive", onClick: async () => { try { await pushLocal(); SY.state = "ok"; UI.toast("已上載到 Google Drive", "cloud"); } catch (e) { SY.state = "error"; SY.err = e.message; } refreshSyncUI(); } }
+    ],
+    cancel: "遲啲先決定"
+  });
+}
+function driveSignIn(silent) {
+  const why = drive.availability();
+  if (why !== "ok") { showDriveUnavailable(why); return; }
+  drive.signIn({ silent, returnTo: silent ? location.hash : (location.hash || "#set") });
+}
+function showDriveUnavailable(why) {
+  const msg = {
+    "no-client-id": "未設定 Google 用戶端 ID。請跟「設定 › Google 設定（進階）」嘅步驟。",
+    "bad-origin": "要用網址開（例如 GitHub Pages 嘅網址）先用得 Google 儲存，直接開檔案唔得。",
+    "in-frame": "喺預覽視窗入面用唔到 Google 登入，請喺瀏覽器直接開呢個網址。"
+  }[why] || why;
+  UI.actionSheet({ title: "Google Drive 暫時用唔到", message: msg, actions: why === "no-client-id" ? [{ label: "睇設定步驟", onClick: showGoogleSteps }] : [], cancel: "知道" });
+}
+function driveMenu() {
+  if (!drive.isConnected()) {
+    const why = drive.availability();
+    if (why !== "ok") return showDriveUnavailable(why);
+    return UI.actionSheet({
+      title: "連接 Google 帳戶",
+      message: "會轉去 Google 登入，再返嚟呢度。\n資料會存喺你自己嘅 Google Drive：「" + DRIVE_FILE + "」。\n呢個 App 只可以睇到佢自己開嘅檔案。",
+      actions: [{ label: "繼續登入 Google", onClick: () => driveSignIn(false) }]
+    });
+  }
+  const acts = [];
+  if (!drive.tokenValid()) acts.push({ label: "重新登入 Google", sub: "登入過期咗，要再登入先同步到", onClick: () => driveSignIn(false) });
+  else acts.push({ label: "立即同步", onClick: () => syncNow({ manual: true }) });
+  if (drive.tokenValid()) acts.push({ label: "用 Google Drive 嘅版本覆蓋呢部機", onClick: async () => {
+    try { const remote = await drive.load(); if (!remote) return UI.toast("Google Drive 未有資料", "info"); const r = normalizeOT(JSON.parse(remote.text)); applyRemote(r, "已用 Google Drive 嘅版本"); } catch (e) { UI.toast("讀唔到：" + e.message, "warn"); }
+  } });
+  acts.push({ label: "中斷連接", style: "destructive", sub: "Google Drive 入面個檔案會保留", onClick: () => { drive.signOut(); SY.state = "idle"; refreshSyncUI(); UI.toast("已中斷 Google 連接", "cloud"); } });
+  UI.actionSheet({ title: "Google Drive", message: drive.email() || "", actions: acts });
+}
+function syncStatus() {
+  if (!drive.isConnected()) return { v: "未連接", cls: "", sub: "連接之後，資料會自動存喺你嘅 Google 帳戶" };
+  const who = drive.email() || "已連接";
+  if (SY.state === "syncing") return { v: "同步緊…", cls: "", sub: who };
+  if (!drive.tokenValid() || SY.state === "needAuth") return { v: "要重新登入", cls: "warn", sub: who };
+  if (SY.state === "conflict") return { v: "要揀版本", cls: "warn", sub: who };
+  if (SY.state === "error") return { v: "同步失敗", cls: "bad", sub: SY.err };
+  if (SY.state === "offline") return { v: "離線", cls: "warn", sub: who };
+  return { v: pref("sync.dirty") === "1" ? "未同步" : "已同步", cls: pref("sync.dirty") === "1" ? "warn" : "ok", sub: who };
+}
+let renderedConnected = null;
+function refreshSyncUI() {
+  const bad = drive.isConnected() && (!drive.tokenValid() || ["needAuth", "conflict", "error"].includes(SY.state)) && pref("sync.dirty") === "1";
+  $("set-dot").classList.toggle("hidden", !bad);
+  if (!$("view-set").classList.contains("active")) return;
+  if (renderedConnected !== drive.isConnected()) return renderSettings();
+  const st = syncStatus(), sub = $("s-drive-sub"), v = $("s-drive-v"), f = $("s-sync-last");
+  if (sub) sub.textContent = st.sub;
+  if (v) { v.textContent = st.v; v.className = "v " + st.cls; }
+  if (f) f.textContent = fmtStamp(Number(pref("sync.last") || 0));
+}
+function showGoogleSteps() {
+  const origin = /^https?:$/.test(location.protocol) ? location.origin : "https://nickhkhk.github.io";
+  const redirect = /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, "") : "https://nickhkhk.github.io/time-calculator/";
+  UI.openSheet({ title: "Google 設定步驟", left: "完成", html: `<div class="section"><div class="textbox"><ol class="steps">
+    <li>用電腦開 <b>console.cloud.google.com</b>，建立一個新專案（免費）。</li>
+    <li>「API 和服務 › 程式庫」→ 搜尋 <b>Google Drive API</b> → 啟用。</li>
+    <li>「OAuth 同意畫面」→ 揀<b>外部</b>，填 App 名同電郵；首頁填 <code>${esc(redirect)}</code>，私隱政策填 <code>${esc(redirect)}privacy.html</code>；範圍加 <code>.../auth/drive.file</code>；然後按<b>發布應用程式</b>（呢個範圍唔使 Google 審批），全世界嘅 Google 帳戶就登入得。</li>
+    <li>「憑證 › 建立憑證 › OAuth 用戶端 ID」→ 類型揀<b>網頁應用程式</b>。</li>
+    <li>「已授權的 JavaScript 來源」加：<code>${esc(origin)}</code></li>
+    <li>「已授權的重新導向 URI」加：<code>${esc(redirect)}</code></li>
+    <li>複製「用戶端 ID」（…apps.googleusercontent.com），貼喺 <b>index.html</b> 頂部嘅 <code>GOOGLE_CLIENT_ID</code>，或者暫時貼喺下面「Google 設定（進階）」。</li>
+  </ol></div><div class="section-f">之後每個用家都係登入自己嘅 Google 帳戶，資料存喺自己嘅 Google Drive，互相睇唔到。</div></div>` });
+}
+
+/* ============================================================
+   設定
+   ============================================================ */
+function renderSettings() {
+  const sc = $("set-scroll"), top = sc.scrollTop;
+  const st = syncStatus(), snaps = store.listSnapshots();
+  const theme = pref("theme") || "auto";
+  const hmIn = (k, id, val) => `<label class="row">${badge(k, false)}<span class="main t">${CATS[k].long}</span><input id="${id}" class="num" inputmode="decimal" value="${hm(val)}"></label>`;
+  const isIOS = WebBackup.isIOS(), isAndroid = WebBackup.isAndroid();
+  $("set-body").innerHTML = `
+    <div class="section"><div class="section-h">期初結餘（年初）</div><div class="group icons">
+      <label class="row"><span class="badge" style="background:var(--red)">${ic("calendar")}</span><span class="main t">起算日</span><input type="date" id="s-date" value="${ot.initial.date}"></label>
+      ${hmIn("acc", "s-acc", ot.initial.acc)}${hmIn("paid", "s-paid", ot.initial.paid)}${hmIn("train", "s-train", ot.initial.train)}${hmIn("leave", "s-leave", ot.initial.leave)}
+    </div><div class="section-f">填起算日嗰日嘅結餘（例如年初）。之後每個循環自動由上一個結轉：累積、訓練、假期會結轉；有錢累積每個循環完結清零。鐘數入 H:MM，例如 12:30。</div></div>
+
+    <div class="section"><div class="section-h">循環</div><div class="group icons">
+      <div class="row"><span class="badge" style="background:var(--orange)">${ic("repeat")}</span><span class="main t">每個循環</span><span class="v">${CYCLE_LEN} 日</span></div>
+      <label class="row"><span class="badge" style="background:var(--indigo)">${ic("calendar")}</span><span class="main t">循環起點</span><input type="date" id="s-anchor" value="${ot.anchor}"></label>
+      <label class="row"><span class="badge" style="background:var(--teal)">${ic("clock")}</span><span class="main t">一日等於</span><input id="s-hpd" class="num" inputmode="decimal" value="${ot.hoursPerDay}" style="width:4em"><span class="unit">小時</span></label>
+      <div class="row"><span class="badge" style="background:var(--blue)">${ic("plusCircle")}</span><div class="main"><div class="t">預先開未來循環</div><div class="sub">而家開到 ${ot.cyclesAhead} 個</div></div>
+        <span class="stepper"><button type="button" id="s-cyc-minus" aria-label="減少"${ot.cyclesAhead <= 0 ? " disabled" : ""}>${ic("minus")}</button><button type="button" id="s-cyc-plus" aria-label="增加"${ot.cyclesAhead >= 60 ? " disabled" : ""}>${ic("plus")}</button></span></div>
+    </div><div class="section-f num" id="s-cyc-f">${cycFooter()}</div></div>
+
+    <div class="section"><div class="section-h">儲存與同步</div><div class="group icons">
+      <button class="row" id="s-local"><span class="badge" style="background:var(--gray)">${ic("phone")}</span><div class="main"><div class="t">呢部機</div><div class="sub" id="s-local-sub">自動儲存喺瀏覽器</div></div><span class="v ok">已儲存</span></button>
+      <button class="row" id="s-drive"><span class="badge" style="background:var(--blue)">${ic("cloud")}</span><div class="main"><div class="t">Google Drive</div><div class="sub" id="s-drive-sub">${esc(st.sub)}</div></div><span class="v ${st.cls}" id="s-drive-v">${esc(st.v)}</span>${ic("chevR", "chev")}</button>
+      ${drive.isConnected() ? `<label class="row"><span class="badge" style="background:var(--green)">${ic("sync")}</span><span class="main t">自動同步</span><span class="sw"><input type="checkbox" id="s-auto"${autoSync() ? " checked" : ""}><span></span></span></label>` : ""}
+    </div><div class="section-f">${drive.isConnected()
+      ? `檔案：我的雲端硬碟 › ${esc(DRIVE_FILE)}<br>上次同步：<span id="s-sync-last">${fmtStamp(Number(pref("sync.last") || 0))}</span>。登入大約一個鐘之後會過期，下次開 App 會自動再連接。`
+      : "資料一定會先存喺呢部機。連接 Google 之後會再自動存一份喺你自己嘅 Google Drive，換機或者用另一部機都攞得返。"}</div></div>
+
+    <div class="section"><div class="section-h">匯入／匯出</div><div class="group icons">
+      <button class="row" id="s-export"><span class="badge" style="background:var(--tint)">${ic("share")}</span><div class="main"><div class="t">匯出到${isIOS ? "「檔案」" : isAndroid ? "手機（下載）" : "電腦"}</div><div class="sub">備份檔（JSON），可以匯入返</div></div>${ic("chevR", "chev")}</button>
+      <button class="row" id="s-csv"><span class="badge" style="background:var(--green)">${ic("doc")}</span><div class="main"><div class="t">匯出 Excel（CSV）</div><div class="sub">每日紀錄一行，用 Excel／Numbers 開</div></div>${ic("chevR", "chev")}</button>
+      <button class="row" id="s-import"><span class="badge" style="background:var(--blue)">${ic("download")}</span><div class="main"><div class="t">由檔案匯入</div><div class="sub">揀之前匯出嘅 JSON 檔</div></div>${ic("chevR", "chev")}</button>
+      <button class="row" id="s-restore"><span class="badge" style="background:var(--gray)">${ic("history")}</span><div class="main t">還原之前嘅版本</div><span class="v">${snaps.length} 個</span>${ic("chevR", "chev")}</button>
+    </div><div class="section-f">${isIOS ? "iPhone：揀「儲存到檔案」，可以存喺「我的 iPhone」或者 iCloud Drive。" : isAndroid ? "Android：檔案會存喺手機嘅「下載」資料夾。" : "電腦：檔案會存喺「下載」資料夾。"}呢部機每次改動都會自動留一個版本，最多 12 個。</div></div>
+
+    <div class="section"><div class="section-h">外觀與安全</div><div class="group icons">
+      <label class="row"><span class="badge" style="background:var(--indigo)">${ic("appearance")}</span><span class="main t">外觀</span>
+        <select id="s-theme" class="pick"><option value="auto"${theme === "auto" ? " selected" : ""}>跟系統</option><option value="light"${theme === "light" ? " selected" : ""}>淺色</option><option value="dark"${theme === "dark" ? " selected" : ""}>深色</option></select>${ic("updown", "chev")}</label>
+      <label class="row"><span class="badge" style="background:var(--gray)">${ic("lock")}</span><span class="main t">開 App 要 PIN</span><span class="sw"><input type="checkbox" id="s-pin"${pinIsEnabled() ? " checked" : ""}><span></span></span></label>
+    </div><div class="section-f">PIN：<b>24624046</b>。同一部機入一次就得。密碼寫喺網頁原始碼，只係擋普通人，唔係真保安。</div></div>
+
+    <div class="section"><div class="section-h">Google 設定（進階）</div><div class="group icons">
+      ${GOOGLE_CLIENT_ID ? `<div class="row"><span class="badge" style="background:var(--gray)">${ic("key")}</span><span class="main t">用戶端 ID</span><span class="v">已內置</span></div>`
+        : `<label class="row"><span class="badge" style="background:var(--gray)">${ic("key")}</span><span class="main t">用戶端 ID</span><input id="s-cid" placeholder="未設定" value="${esc(pref("gdrive.clientId") || "")}" autocapitalize="off" autocomplete="off" spellcheck="false"></label>`}
+      <button class="row" id="s-steps"><span class="badge" style="background:var(--blue)">${ic("info")}</span><span class="main t">設定步驟</span>${ic("chevR", "chev")}</button>
+    </div><div class="section-f">要先喺 Google Cloud 建立一個免費嘅「網頁應用程式」用戶端 ID，Google 儲存先用得。</div></div>
+
+    <div class="section"><div class="group"><a class="row" href="privacy.html" style="text-decoration:none"><span class="main t">私隱政策</span>${ic("chevR", "chev")}</a><div class="row"><span class="main t">版本</span><span class="v">${APP_VERSION}</span></div></div></div>`;
+  sc.scrollTop = top;
+  renderedConnected = drive.isConnected();
+
+  const s = id => $(id);
+  const saveInit = () => {
+    ot.initial.date = s("s-date").value || ot.initial.date;
+    ot.initial.acc = parseHM(s("s-acc").value); ot.initial.paid = parseHM(s("s-paid").value);
+    ot.initial.train = parseHM(s("s-train").value); ot.initial.leave = parseHM(s("s-leave").value);
+    ot.anchor = s("s-anchor").value || ot.anchor;
+    ot.hoursPerDay = Math.max(1, parseFloat(s("s-hpd").value) || 8);
+    rekeyEntries(); saveOT(); viewCycle = null;
+    s("s-acc").value = hm(ot.initial.acc); s("s-paid").value = hm(ot.initial.paid); s("s-train").value = hm(ot.initial.train); s("s-leave").value = hm(ot.initial.leave);
+    s("s-hpd").value = ot.hoursPerDay; s("s-cyc-f").innerHTML = cycFooter();
+    UI.toast("已儲存");
+  };
+  ["s-date", "s-acc", "s-paid", "s-train", "s-leave", "s-anchor", "s-hpd"].forEach(id => s(id).addEventListener("change", saveInit));
+  s("s-cyc-minus").onclick = () => { ot.cyclesAhead = Math.max(0, ot.cyclesAhead - 1); saveOT(); renderSettings(); };
+  s("s-cyc-plus").onclick = () => { ot.cyclesAhead = Math.min(60, ot.cyclesAhead + 1); saveOT(); renderSettings(); };
+  s("s-local").onclick = async () => {
+    const ok = await WebBackup.requestPersist();
+    UI.toast(ok ? "已開啟永久儲存" : "瀏覽器未肯開永久儲存，記得定期匯出或者連接 Google", ok ? "check" : "info");
+    updLocalSub();
+  };
+  s("s-drive").onclick = driveMenu;
+  if (s("s-auto")) s("s-auto").onchange = ev => { setPref("sync.auto", ev.target.checked ? null : "0"); if (ev.target.checked) scheduleSync(); };
+  s("s-export").onclick = exportJSON;
+  s("s-csv").onclick = exportCSV;
+  s("s-import").onclick = importFlow;
+  s("s-restore").onclick = restoreFlow;
+  s("s-theme").onchange = ev => { const v = ev.target.value; setPref("theme", v === "auto" ? null : v); UI.applyTheme(v); };
+  s("s-pin").onchange = ev => { setPref("pinEnabled", ev.target.checked ? "1" : null); setPref("pinOK", null); UI.toast(ev.target.checked ? "下次開 App 要入 PIN" : "已關閉 PIN", "lock"); };
+  if (s("s-cid")) s("s-cid").onchange = ev => { setPref("gdrive.clientId", ev.target.value.trim() || null); UI.toast("已儲存，重新載入…", "key"); setTimeout(() => location.reload(), 700); };
+  s("s-steps").onclick = showGoogleSteps;
+  updLocalSub();
+}
+function cycFooter() {
+  const cur = currentCycle(), list = cycleList(), last = list[list.length - 1];
+  return `今期：${cycleName(cur)}（${cycleRange(cur)}）<br>最後一個：${cycleName(last)}（${cycleRange(last)}）`;
+}
+async function updLocalSub() {
+  const el = $("s-local-sub"); if (!el) return;
+  const p = await WebBackup.isPersisted();
+  el.textContent = p ? "自動儲存・已開啟永久儲存" : "自動儲存・按一下開啟永久儲存";
+}
+
+/* ---- 匯出／匯入／還原 ---- */
+function exportToast(r) {
+  if (r === "downloaded") UI.toast("已存去「下載」", "download");
+  else if (r === "shared" || r === "saved") UI.toast("已匯出", "check");
+  else if (r === "failed") UI.toast("呢度匯出唔到，請喺瀏覽器開 App 再試", "warn");
+}
+async function exportJSON() {
+  const r = await WebBackup.exportFile({ text: JSON.stringify(ot, null, 2), fileName: `超時記錄-${todayISO()}.json`, title: "超時記錄備份" });
+  exportToast(r);
+}
+async function exportCSV() {
+  const rows = [["日期", "星期", "循環", "累積(加)", "有錢累積(加)", "訓練(加)", "累積(扣)", "有錢累積(扣)", "訓練(扣)", "放假扣邊度", "放假數量", "放假鐘數", "備註"]];
+  const all = Object.values(ot.entries).flat().filter(Boolean).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  for (const e of all) {
+    const cs = cycleStartFor(e.date), f = m => m ? hm(m) : "";
+    rows.push([e.date, weekday(e.date), `${cycleName(cs)} ${shortRange(cs)}`, f(e.add.acc), f(e.add.paid), f(e.add.train), f(e.ded.acc), f(e.ded.paid), f(e.ded.train),
+      e.leave ? (e.leave.target === "acc" ? "累積時數" : "假期") : "", e.leave ? (e.leave.unit === "day" ? e.leave.amount + " 日" : e.leave.amount) : "", e.leave ? hm(e.leave.minutes) : "", e.note || ""]);
+  }
+  const r = await WebBackup.exportFile({ text: WebBackup.toCSV(rows), fileName: `超時記錄-${todayISO()}.csv`, mimeType: "text/csv", title: "超時記錄（CSV）" });
+  exportToast(r);
+}
+async function importFlow() {
+  const f = await WebBackup.pickFile({ accept: "application/json,.json,text/plain" });
+  if (!f) return;
+  let d; try { d = JSON.parse(f.text); } catch (e) { return UI.toast("呢個檔案唔係 JSON", "warn"); }
+  if (!d || !d.initial || !d.entries) return UI.toast("呢個唔係超時記錄檔案", "warn");
+  const r = normalizeOT(d);
+  UI.actionSheet({
+    title: `匯入「${f.name}」`,
+    message: `檔案有 ${countEntries(r)} 日紀錄。\n匯入會取代呢部機而家嘅資料（${countEntries(ot)} 日），舊資料會自動留一個版本。`,
+    actions: [{ label: "取代並匯入", style: "destructive", onClick: () => {
+      store.snapshot(clone(ot), { force: true, label: "匯入前" });
+      ot = r; saveOT(); viewCycle = null; refreshView(); UI.toast(`已匯入 ${countEntries(r)} 日紀錄`);
+    } }]
+  });
+}
+function restoreFlow() {
+  const snaps = store.listSnapshots();
+  const html = `<div class="section"><div class="group">${snaps.length ? snaps.map((s, i) => `<button type="button" class="row" data-snap="${i}"><div class="main"><div class="t num">${fmtStamp(s.at)}</div>
+    <div class="sub">${s.label ? esc(s.label) + " · " : ""}${countEntries(s.data || {})} 日紀錄${i === 0 ? " · 最新" : ""}</div></div>${ic("chevR", "chev")}</button>`).join("")
+    : `<div class="row empty-row">未有版本</div>`}</div><div class="section-f">版本只存喺呢部機。每次改動會更新最新嗰個，大約每 10 分鐘留一個新版本。</div></div>`;
+  const sh = UI.openSheet({ title: "還原之前嘅版本", left: "完成", html });
+  sh.el.querySelectorAll("[data-snap]").forEach(b => b.onclick = () => {
+    const s = snaps[+b.dataset.snap];
+    UI.actionSheet({ title: `還原到 ${fmtStamp(s.at)}？`, message: "而家嘅資料會先留一個版本。", actions: [{ label: "還原", style: "destructive", onClick: () => {
+      store.snapshot(clone(ot), { force: true, label: "還原前" });
+      ot = normalizeOT(clone(s.data)); saveOT(); viewCycle = null; sh.close(); refreshView(); UI.toast("已還原", "history");
+    } }] });
+  });
+}
+
+/* ============================================================
+   分頁、PIN、開 App
+   ============================================================ */
+function activeView() { return ["add", "calc", "ot", "set"].find(v => $("view-" + v).classList.contains("active")) || "add"; }
+function refreshView() {
+  const v = activeView();
+  if (v === "add") renderAdd(); else if (v === "ot") renderOT(); else if (v === "set") renderSettings();
+}
+function show(view) {
+  $("view-add").classList.toggle("active", view === "add");
+  $("view-calc").classList.toggle("active", view === "time" || view === "calc");
+  $("view-ot").classList.toggle("active", view === "ot");
+  $("view-set").classList.toggle("active", view === "set");
+  document.querySelectorAll("#tabbar button[data-go]").forEach(b => { b.classList.toggle("on", b.dataset.go === view); if (b.dataset.go === view) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  if (view === "add") { addEntry = ""; renderAdd(); }
+  else if (view === "ot") renderOT();
+  else if (view === "set") renderSettings();
+  else { cmode = view === "calc" ? "std" : "time"; buildKeys(); renderCalc(); }
+}
+function route() { const h = location.hash.slice(1); show(["ot", "set", "calc", "time"].includes(h) ? h : "add"); }
+window.addEventListener("hashchange", route);
+function go(h) { if (location.hash.slice(1) === h || (h === "add" && !location.hash)) route(); else location.hash = h; }
+$("tabbar").addEventListener("click", e => { const b = e.target.closest("button[data-go]"); if (b) go(b.dataset.go); });
+UI.bindLargeTitle($("ot-scroll"), $("ot-nav"));
+UI.bindLargeTitle($("set-scroll"), $("set-nav"));
+
+const PIN_CODE = "24624046";
+function pinIsEnabled() { return pref("pinEnabled") === "1"; }
+function pinGate(next) {
+  if (!pinIsEnabled() || pref("pinOK") === "1") return next();
+  const N = PIN_CODE.length, gate = $("gate"); gate.hidden = false;
+  let typed = ""; const dots = [...document.querySelectorAll("#dots i")], msg = $("gate-msg");
   const draw = () => dots.forEach((d, i) => d.classList.toggle("on", i < typed.length));
   function pin(k) {
     if (k === "back") { typed = typed.slice(0, -1); return draw(); }
     if (typed.length >= N) return; typed += k; draw();
     if (typed.length < N) return;
-    if (typed === PIN_CODE) { try { localStorage.setItem(PIN_KEY, "1"); } catch (e) {} gate.hidden = true; start(); }
+    if (typed === PIN_CODE) { setPref("pinOK", "1"); gate.hidden = true; next(); }
     else { msg.textContent = "密碼唔啱，再試。"; msg.classList.add("bad"); const b = $("dots"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); setTimeout(() => { typed = ""; draw(); }, 350); }
   }
   $("pin-keys").addEventListener("click", e => { const b = e.target.closest("button[data-pin]"); if (b) pin(b.dataset.pin); });
-})();
+}
 
-function start() {
-  route();
+function setupKeyboard() {
   document.addEventListener("keydown", e => {
+    if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if (document.querySelector(".sheet-bg, .as-bg")) return;
+    if ($("view-add").classList.contains("active")) {
+      if (/^\d$/.test(e.key)) addPress(e.key);
+      else if (e.key === "h" || e.key === "H") addPress("h");
+      else if (e.key === "m" || e.key === "M") addPress("m");
+      else if (e.key === "Backspace") addPress("back");
+      else if (e.key === "Escape") addPress("clear");
+      else if (e.key === "Enter") quickApply("add");
+      else return;
+      e.preventDefault(); return;
+    }
     if (!$("view-calc").classList.contains("active")) return;
-    if ($("modal-bg").classList.contains("show")) return;
-    const map = { Enter: "=", "=": "=", "+": "+", "-": "-", Backspace: "back", Escape: "clear", h: "h", H: "h", m: "m", M: "m" };
+    const map = cmode === "std"
+      ? { Enter: "=", "=": "=", "+": "+", "-": "-", "*": "*", "/": "/", ".": ".", Backspace: "back", Escape: "clear" }
+      : { Enter: "=", "=": "=", "+": "+", "-": "-", Backspace: "back", Escape: "clear", h: "h", H: "h", m: "m", M: "m" };
     if (/^\d$/.test(e.key)) { cPress(e.key); e.preventDefault(); }
     else if (map[e.key]) { cPress(map[e.key]); e.preventDefault(); }
   });
 }
-window.__ot = { cycleStartFor, openingFor, closingFor, parseHM, hm, addDays, daysBetween };
+
+async function startSync(auth) {
+  if (auth) {
+    if (auth.ok) {
+      try { await drive.fetchUser(); } catch (e) {}
+      if (!auth.silent) UI.toast("已連接 Google Drive", "cloud");
+      await syncNow();
+    } else if (!auth.silent) {
+      UI.toast(auth.error === "access_denied" ? "已取消 Google 登入" : "Google 登入唔成功（" + auth.error + "）", "warn");
+    } else { SY.state = "needAuth"; refreshSyncUI(); }
+    return;
+  }
+  if (!drive.isConnected()) return;
+  if (drive.tokenValid()) return syncNow();
+  SY.state = "needAuth"; refreshSyncUI();
+  /* 登入過期：開 App 時靜靜雞再連接（每 10 分鐘最多一次，避免兜圈） */
+  if (autoSync() && navigator.onLine && drive.availability() === "ok" && Date.now() - drive.lastAttempt() > 10 * 60 * 1000) driveSignIn(true);
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && drive.isConnected() && drive.tokenValid() && autoSync()) syncNow(); });
+window.addEventListener("online", () => { if (pref("sync.dirty") === "1") scheduleSync(); });
+
+/* 開 App */
+paintIcons();
+UI.applyTheme(pref("theme") || "auto");
+const authResult = drive.handleRedirect();
+pinGate(() => {
+  route();
+  setupKeyboard();
+  startSync(authResult);
+  if (!pref("persistAsked")) { setPref("persistAsked", "1"); WebBackup.requestPersist(); }
+});
+window.__ot = { cycleStartFor, openingFor, closingFor, parseHM, hm, addDays, daysBetween, cycleList, cycleName, cycleRange, get ot() { return ot; } };
 </script>
 </body>
 </html>
