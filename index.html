@@ -291,6 +291,49 @@ button.row:active, .row.tap:active { background: var(--fill3); }
 .cyc-bal { font-size: 13px; line-height: 1.35; }
 .empty-row { justify-content: center; color: var(--label2); font-size: 15px; min-height: 60px; }
 
+/* 工具＋工作進度 */
+.bar-btn.back { padding-left: 0; gap: 0; }
+.bar-btn.back .ico { font-size: 24px; stroke-width: 2.4; }
+.pcs { display: flex; gap: 4px; flex: none; }
+.pc { width: 26px; height: 26px; flex: none; }
+.pc text { font: 600 11px var(--font); }
+.prog-hero { margin: 0 16px 24px; background: var(--bg2); border-radius: 14px; padding: 14px 16px; }
+.prog-hero .h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.prog-hero .h b { font-size: 17px; }
+.prog-hero .h span { font-size: 13px; color: var(--label2); }
+.prog-hero .r { font-size: 13px; color: var(--label2); margin-top: 2px; }
+.prog-hero .pcs { gap: 8px; margin: 12px 0 10px; justify-content: space-between; }
+.prog-hero .pc { width: 36px; height: 36px; }
+.prog-hero .bar { height: 6px; border-radius: 3px; background: var(--fill3); overflow: hidden; }
+.prog-hero .bar i { display: block; height: 100%; background: var(--green); border-radius: 3px; }
+.prog-hero .btn { width: 100%; margin-top: 12px; min-height: 44px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 16px 10px; padding: 0 4px; font-size: 13px; color: var(--label2); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend .pc { width: 18px; height: 18px; }
+.task-key { margin: 0 16px 24px; padding: 0 4px; font-size: 12px; color: var(--label2); line-height: 1.6; }
+.prow { padding-top: 10px; padding-bottom: 10px; }
+.prow .main .t { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.prow .pcs { margin-top: 7px; gap: 6px; }
+.prow .v { font-size: 15px; }
+.prow .v.ok { color: var(--green); font-weight: 600; }
+.prow.now { background: color-mix(in srgb, var(--tint) 9%, var(--bg2)); }
+.task { display: block; padding: 10px 16px 12px; position: relative; }
+.task + .task::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; height: .5px; background: var(--sep); }
+.task .th { display: flex; align-items: flex-start; gap: 10px; }
+.task .num { width: 24px; height: 24px; border-radius: 50%; background: var(--fill3); color: var(--label); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.task.done .num { background: var(--green); color: #fff; }
+.task .tn { flex: 1 1 auto; font-size: 16px; line-height: 1.3; }
+.task .tn small { display: block; font-size: 12px; color: var(--label2); margin-top: 2px; }
+.task .na { font-size: 13px; color: var(--tint); background: none; border: 0; cursor: pointer; padding: 2px 0; flex: none; }
+.steps3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 9px 0 0 34px; }
+.steps3 button { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; border-radius: 9px; border: 0; background: var(--fill3); color: var(--label2); font-size: 14px; font-weight: 600; cursor: pointer; }
+.steps3 button .ico { font-size: 16px; stroke-width: 2.1; }
+.steps3 button.on { background: var(--c); color: #fff; }
+.task.off .tn { color: var(--label3); text-decoration: line-through; }
+.task.off .steps3 { display: none; }
+.tool-pcs { margin-top: 6px; }
+.tool-pcs .pc { width: 18px; height: 18px; }
+
 /* 設定 */
 .row .unit { color: var(--label2); margin-left: -6px; }
 .row input.note { width: 100%; text-align: left; color: var(--label); }
@@ -401,8 +444,19 @@ button.row:active, .row.tap:active { background: var(--fill3); }
 </section>
 
 <!-- 睇超時紀錄 -->
+<section class="view" id="view-tools">
+  <header class="nav large" id="tools-nav"><div class="nav-row"><div class="nav-l"></div><div class="nav-title">工具</div><div class="nav-r"></div></div></header>
+  <div class="scroll" id="tools-scroll"><h1 class="large-title">工具</h1><div id="tools-body"></div></div>
+</section>
+
+<!-- 工作進度（DSOA） -->
+<section class="view" id="view-prog">
+  <header class="nav large" id="prog-nav"><div class="nav-row"><div class="nav-l"><button class="bar-btn back" data-back="tools"><span data-ic="chevL"></span>工具</button></div><div class="nav-title">工作進度</div><div class="nav-r"></div></div></header>
+  <div class="scroll" id="prog-scroll"><h1 class="large-title">工作進度</h1><div id="prog-body"></div></div>
+</section>
+
 <section class="view" id="view-ot">
-  <header class="nav large" id="ot-nav"><div class="nav-row"><div class="nav-l"></div><div class="nav-title">超時紀錄</div>
+  <header class="nav large" id="ot-nav"><div class="nav-row"><div class="nav-l"><button class="bar-btn back" data-back="tools"><span data-ic="chevL"></span>工具</button></div><div class="nav-title">超時紀錄</div>
     <div class="nav-r"><button class="bar-btn" id="ot-add" aria-label="加入紀錄"><span data-ic="plus"></span></button></div></div></header>
   <div class="scroll" id="ot-scroll"><h1 class="large-title">超時紀錄</h1><div id="ot-body"></div></div>
 </section>
@@ -418,7 +472,7 @@ button.row:active, .row.tap:active { background: var(--fill3); }
   <button data-go="add"><span data-ic="plusCircle"></span><span class="lb">入超時紀錄</span></button>
   <button data-go="calc"><span data-ic="calc"></span><span class="lb">計算機</span></button>
   <button data-go="time"><span data-ic="clock"></span><span class="lb">時間計算</span></button>
-  <button data-go="ot"><span data-ic="list"></span><span class="lb">睇超時紀錄</span></button>
+  <button data-go="tools"><span data-ic="grid"></span><span class="lb">工具</span></button>
   <button data-go="set"><span data-ic="gear"></span><span class="lb">設定</span><i class="dot hidden" id="set-dot"></i></button>
 </nav>
 <div class="host-strip num" id="host-strip" aria-hidden="true"><span id="hs-date"></span><b id="hs-time"></b></div>
@@ -461,6 +515,10 @@ const ICONS = {
   delete: '<path d="M9 5h10.5a1.5 1.5 0 0 1 1.5 1.5v11a1.5 1.5 0 0 1-1.5 1.5H9l-6-7z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/>',
   copy: '<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>',
   key: '<circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/>',
+  grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+  checklist: '<path d="M4 6.5l1.6 1.6L8.5 5.2M4 12.5l1.6 1.6 2.9-2.9M4 18.5l1.6 1.6 2.9-2.9"/><path d="M11.5 6.7h8.5M11.5 12.7h8.5M11.5 18.7h8.5"/>',
+  printer: '<path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14.5h10V20.5H7z"/>',
+  pen: '<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/>',
   warn: '<path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 9.5v4.5M12 17h.01" stroke-width="2.2"/>'
 };
 function ic(name, cls = "") { return `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`; }
@@ -784,7 +842,7 @@ const GoogleDriveSync = (() => {
 </script>
 <script>
 /* ================= App：時間計算機 ================= */
-const APP_VERSION = "2.1.1";
+const APP_VERSION = "2.2";
 /* Google 雲端儲存：喺 Google Cloud 建立「網頁應用程式」OAuth 用戶端 ID 之後貼喺下面（步驟睇 README.md）。
    亦可以暫時喺 App 嘅「設定 › Google 設定（進階）」度貼。 */
 const GOOGLE_CLIENT_ID = "";
@@ -1031,6 +1089,10 @@ function normalizeOT(o) {
   if (Number.isNaN(o.cyclesAhead)) o.cyclesAhead = 1;
   o.hoursPerDay = Math.max(1, parseFloat(o.hoursPerDay) || 8);
   o.updatedAt = Number(o.updatedAt) || 0;
+  if (!o.progress || typeof o.progress !== "object") o.progress = {};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(o.progressFrom || "")) o.progressFrom = "2025-12-07";
+  o.progressAhead = Math.max(0, Math.min(60, parseInt(o.progressAhead, 10)));
+  if (Number.isNaN(o.progressAhead)) o.progressAhead = 1;
   return o;
 }
 const store = WebBackup.createStore({ key: OT_KEY, defaults: defaultOT, normalize: normalizeOT, snapshots: 12 });
@@ -1476,6 +1538,10 @@ function renderSettings() {
         <span class="stepper"><button type="button" id="s-cyc-minus" aria-label="減少"${ot.cyclesAhead <= 0 ? " disabled" : ""}>${ic("minus")}</button><button type="button" id="s-cyc-plus" aria-label="增加"${ot.cyclesAhead >= 60 ? " disabled" : ""}>${ic("plus")}</button></span></div>
     </div><div class="section-f num" id="s-cyc-f">${cycFooter()}</div></div>
 
+    <div class="section"><div class="section-h">工作進度（DSOA）</div><div class="group icons">
+      <label class="row"><span class="badge" style="background:var(--green)">${ic("checklist")}</span><span class="main t">第一期開始日</span><input type="date" id="s-pfrom" value="${ot.progressFrom}"></label>
+    </div><div class="section-f">進度表由呢一期開始列出，用同超時記錄一樣嘅 50 日循環。</div></div>
+
     <div class="section"><div class="section-h">儲存與同步</div><div class="group icons">
       <button class="row" id="s-local"><span class="badge" style="background:var(--gray)">${ic("phone")}</span><div class="main"><div class="t">呢部機</div><div class="sub" id="s-local-sub">自動儲存喺瀏覽器</div></div><span class="v ok">已儲存</span></button>
       <button class="row" id="s-drive"><span class="badge" style="background:var(--blue)">${ic("cloud")}</span><div class="main"><div class="t">Google Drive</div><div class="sub" id="s-drive-sub">${esc(st.sub)}</div></div><span class="v ${st.cls}" id="s-drive-v">${esc(st.v)}</span>${ic("chevR", "chev")}</button>
@@ -1520,6 +1586,7 @@ function renderSettings() {
     UI.toast("已儲存");
   };
   ["s-date", "s-acc", "s-paid", "s-train", "s-leave", "s-anchor", "s-hpd"].forEach(id => s(id).addEventListener("change", saveInit));
+  s("s-pfrom").onchange = ev => { if (ev.target.value) { ot.progressFrom = ev.target.value; saveOT(); UI.toast("已儲存"); } };
   s("s-cyc-minus").onclick = () => { ot.cyclesAhead = Math.max(0, ot.cyclesAhead - 1); saveOT(); renderSettings(); };
   s("s-cyc-plus").onclick = () => { ot.cyclesAhead = Math.min(60, ot.cyclesAhead + 1); saveOT(); renderSettings(); };
   s("s-local").onclick = async () => {
@@ -1601,29 +1668,146 @@ function restoreFlow() {
 }
 
 /* ============================================================
+   工具
+   ============================================================ */
+function renderTools() {
+  const cs = cycleStartFor(todayISO()), p = progOf(cs), d = progDone(p), n = progApplicable(p);
+  const cl = closingFor(currentCycle());
+  $("tools-body").innerHTML = `
+    <div class="section"><div class="group icons">
+      <button class="row" id="tl-ot"><span class="badge" style="background:var(--blue)">${ic("list")}</span>
+        <div class="main"><div class="t">超時記錄</div><div class="sub num">今期結餘：累 ${hm(cl.acc)} · 錢 ${hm(cl.paid)} · 訓 ${hm(cl.train)}</div></div>${ic("chevR", "chev")}</button>
+      <button class="row" id="tl-prog"><span class="badge" style="background:var(--green)">${ic("checklist")}</span>
+        <div class="main"><div class="t">工作進度（DSOA）</div><div class="sub">今期完成 ${d}/${n} 項</div><div class="pcs tool-pcs">${DSOA_TASKS.map((t, i) => stageCircle(p.s[i], p.na[i], i + 1)).join("")}</div></div>${ic("chevR", "chev")}</button>
+    </div></div>`;
+  $("tl-ot").onclick = () => go("ot");
+  $("tl-prog").onclick = () => go("prog");
+}
+
+/* ============================================================
+   工作進度（DSOA）：每個循環 7 項工作 × 3 個階段（列印 → 簽名 → 完成）
+   ============================================================ */
+const DSOA_TASKS = [
+  { name: "已簽署的 FS335" },
+  { name: "已填好的 Acct Form" },
+  { name: "大簿記錄" },
+  { name: "e-Laps 電子假期總結（Summary）", hint: "寫上可積存假期的上限（Max accumulated leave）" },
+  { name: "e-Laps VL 當日的電子假期申請詳細資料" },
+  { name: "DCAO signed FS333", hint: "DSOA 超過 60 小時先要", optional: true },
+  { name: "更表" }
+];
+const STAGES = [{ name: "列印", icon: "printer", c: "var(--orange)" }, { name: "簽名", icon: "pen", c: "var(--blue)" }, { name: "完成", icon: "check", c: "var(--green)" }];
+function progOf(cs) {
+  const p = ot.progress[cs] || {};
+  const s = DSOA_TASKS.map((t, i) => Math.max(0, Math.min(3, (p.s && +p.s[i]) || 0)));
+  const na = DSOA_TASKS.map((t, i) => !!(p.na && p.na[i]));
+  return { s, na };
+}
+const progApplicable = p => p.na.filter(x => !x).length;
+const progDone = p => p.s.filter((x, i) => !p.na[i] && x >= 3).length;
+const progPct = p => { const n = progApplicable(p); return n ? Math.round(p.s.reduce((a, x, i) => a + (p.na[i] ? 0 : x), 0) / (n * 3) * 100) : 100; };
+function setProg(cs, p) { ot.progress[cs] = { s: p.s.slice(), na: p.na.slice() }; saveOT(); }
+function progList() {
+  const first = cycleStartFor(ot.progressFrom), cur = cycleStartFor(todayISO());
+  let last = addDays(cur > first ? cur : first, CYCLE_LEN * ot.progressAhead);
+  for (const k of Object.keys(ot.progress)) if (k > last && ot.progress[k]) last = k;
+  const out = []; let c = first, g = 0;
+  while (c <= last && g++ < 500) { out.push(c); c = addDays(c, CYCLE_LEN); }
+  return out;
+}
+function stageCircle(state, na, num) {
+  const r = 10.5, C = 2 * Math.PI * r;
+  if (na) return `<svg class="pc" viewBox="0 0 26 26" aria-label="第 ${num} 項：唔適用"><circle cx="13" cy="13" r="${r}" fill="none" stroke="var(--label3)" stroke-width="1.6" stroke-dasharray="2.5 2.5"/><text x="13" y="13" dy=".36em" text-anchor="middle" fill="var(--label3)">–</text></svg>`;
+  if (state >= 3) return `<svg class="pc" viewBox="0 0 26 26" aria-label="第 ${num} 項：完成"><circle cx="13" cy="13" r="12" fill="var(--green)"/><text x="13" y="13" dy=".36em" text-anchor="middle" fill="#fff">${num}</text></svg>`;
+  const col = state === 2 ? "var(--blue)" : "var(--orange)";
+  return `<svg class="pc" viewBox="0 0 26 26" aria-label="第 ${num} 項：${state ? STAGES[state - 1].name : "未開始"}"><circle cx="13" cy="13" r="${r}" fill="none" stroke="var(--fill)" stroke-width="3"/>${state ? `<circle cx="13" cy="13" r="${r}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(C * state / 3).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 13 13)"/>` : ""}<text x="13" y="13" dy=".36em" text-anchor="middle" fill="var(--label2)">${num}</text></svg>`;
+}
+function renderProg() {
+  const list = progList(), cur = cycleStartFor(todayISO());
+  const p = progOf(cur), d = progDone(p), n = progApplicable(p), left = daysBetween(todayISO(), cycleEnd(cur));
+  const years = groupByYear(list);
+  let sections = "";
+  for (const [y, arr] of years) {
+    sections += `<div class="section"><div class="section-h">${y} 年開始</div><div class="group">${arr.map(cs => {
+      const q = progOf(cs), dd = progDone(q), nn = progApplicable(q), all = dd === nn;
+      return `<button class="row prow${cs === cur ? " now" : ""}" data-pc="${cs}"><div class="main"><div class="t num">${shortRange(cs)} ${cs === cur ? '<span class="tag">今期</span>' : ""}</div>
+        <div class="pcs">${DSOA_TASKS.map((t, i) => stageCircle(q.s[i], q.na[i], i + 1)).join("")}</div></div>
+        <span class="v${all ? " ok" : ""}">${all ? "✓ 完成" : `${dd}/${nn}`}</span>${ic("chevR", "chev")}</button>`;
+    }).join("")}</div></div>`;
+  }
+  $("prog-body").innerHTML = `
+    <div class="prog-hero"><div class="h"><b>今期</b><span>${left >= 0 ? `仲有 ${left} 日` : ""}</span></div>
+      <div class="r num">${cycleRange(cur)}</div>
+      <div class="pcs">${DSOA_TASKS.map((t, i) => stageCircle(p.s[i], p.na[i], i + 1)).join("")}</div>
+      <div class="bar"><i style="width:${progPct(p)}%"></i></div>
+      <div class="r">完成 ${d}/${n} 項 · ${progPct(p)}%</div>
+      <button class="btn" id="pg-open">${ic("checklist")} 打開今期清單</button></div>
+    <div class="legend">${[0, 1, 2, 3].map(k => `<span>${stageCircle(k, false, "")}${k ? STAGES[k - 1].name : "未開始"}</span>`).join("")}<span>${stageCircle(0, true, "")}唔適用</span></div>
+    ${sections}
+    <div class="section"><div class="group"><button class="row center" id="pg-add">${ic("plus")} 加入下一個循環</button></div></div>
+    <div class="task-key">${DSOA_TASKS.map((t, i) => `${i + 1}. ${esc(t.name)}`).join("<br>")}</div>`;
+  $("pg-open").onclick = () => openProgSheet(cur);
+  if (!renderProg.scrolled) { renderProg.scrolled = true; const nowRow = $("prog-body").querySelector(".prow.now"); if (nowRow) setTimeout(() => { const sc = $("prog-scroll"); sc.scrollTop = Math.max(0, nowRow.offsetTop - sc.clientHeight / 2); }, 0); }
+  $("pg-add").onclick = () => { ot.progressAhead = Math.min(60, ot.progressAhead + 1); saveOT(); const l = progList(); UI.toast(`已加入 ${shortRange(l[l.length - 1])}`, "plus"); renderProg(); };
+  $("prog-body").querySelectorAll("[data-pc]").forEach(b => b.onclick = () => openProgSheet(b.dataset.pc));
+}
+function openProgSheet(cs) {
+  let p = progOf(cs);
+  const sh = UI.openSheet({ title: shortRange(cs), left: "", right: "完成", html: `<div id="ps-body"></div>`, onRight: close => close(), onClose: () => refreshView() });
+  const body = sh.el.querySelector("#ps-body");
+  const draw = () => {
+    const d = progDone(p), n = progApplicable(p);
+    body.innerHTML = `<div class="section"><div class="section-f" style="padding-top:0">${cycleRange(cs)} · 完成 ${d}/${n} 項。逐項撳「列印」「簽名」「完成」。</div></div>
+      <div class="section"><div class="group">${DSOA_TASKS.map((t, i) => `<div class="task${p.s[i] >= 3 && !p.na[i] ? " done" : ""}${p.na[i] ? " off" : ""}">
+        <div class="th"><span class="num">${p.s[i] >= 3 && !p.na[i] ? ic("check") : i + 1}</span><div class="tn">${esc(t.name)}${t.hint ? `<small>${esc(t.hint)}</small>` : ""}</div>
+          ${t.optional ? `<button type="button" class="na" data-na="${i}">${p.na[i] ? "需要" : "唔適用"}</button>` : ""}</div>
+        <div class="steps3">${STAGES.map((st, k) => `<button type="button" data-t="${i}" data-k="${k + 1}" class="${p.s[i] >= k + 1 ? "on" : ""}" style="--c:${st.c}">${ic(st.icon)}${st.name}</button>`).join("")}</div>
+      </div>`).join("")}</div></div>
+      <div class="section"><div class="group"><button type="button" class="row center" id="ps-all">${ic("check")} 全部設為完成</button><button type="button" class="row danger" id="ps-reset">重設呢期</button></div></div>`;
+    body.querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
+      const i = +b.dataset.t, k = +b.dataset.k;
+      p.s[i] = p.s[i] === k ? k - 1 : k; setProg(cs, p); draw();
+    });
+    body.querySelectorAll("[data-na]").forEach(b => b.onclick = () => { const i = +b.dataset.na; p.na[i] = !p.na[i]; setProg(cs, p); draw(); });
+    body.querySelector("#ps-all").onclick = () => { p.s = p.s.map(() => 3); setProg(cs, p); draw(); UI.toast("呢期全部完成", "check"); };
+    body.querySelector("#ps-reset").onclick = () => UI.actionSheet({ title: "重設呢期嘅進度？", actions: [{ label: "重設", style: "destructive", onClick: () => { p = { s: p.s.map(() => 0), na: p.na.slice() }; setProg(cs, p); draw(); } }] });
+  };
+  draw();
+}
+
+/* ============================================================
    分頁、PIN、開 App
    ============================================================ */
-function activeView() { return ["add", "calc", "ot", "set"].find(v => $("view-" + v).classList.contains("active")) || "add"; }
+function activeView() { return ["add", "calc", "tools", "prog", "ot", "set"].find(v => $("view-" + v).classList.contains("active")) || "add"; }
 function refreshView() {
   const v = activeView();
   if (v === "add") renderAdd(); else if (v === "ot") renderOT(); else if (v === "set") renderSettings();
+  else if (v === "tools") renderTools(); else if (v === "prog") renderProg();
 }
 function show(view) {
   $("view-add").classList.toggle("active", view === "add");
   $("view-calc").classList.toggle("active", view === "time" || view === "calc");
   $("view-ot").classList.toggle("active", view === "ot");
+  $("view-tools").classList.toggle("active", view === "tools");
+  $("view-prog").classList.toggle("active", view === "prog");
   $("view-set").classList.toggle("active", view === "set");
-  document.querySelectorAll("#tabbar button[data-go]").forEach(b => { b.classList.toggle("on", b.dataset.go === view); if (b.dataset.go === view) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  const tab = ["ot", "prog"].includes(view) ? "tools" : view;
+  document.querySelectorAll("#tabbar button[data-go]").forEach(b => { b.classList.toggle("on", b.dataset.go === tab); if (b.dataset.go === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   if (view === "add") { addEntry = ""; renderAdd(); }
   else if (view === "ot") renderOT();
+  else if (view === "tools") renderTools();
+  else if (view === "prog") renderProg();
   else if (view === "set") renderSettings();
   else { cmode = view === "calc" ? "std" : "time"; buildKeys(); renderCalc(); }
 }
-function route() { const h = location.hash.slice(1); show(["ot", "set", "calc", "time"].includes(h) ? h : "add"); }
+function route() { const h = location.hash.slice(1); show(["ot", "set", "calc", "time", "tools", "prog"].includes(h) ? h : "add"); }
 window.addEventListener("hashchange", route);
 function go(h) { if (location.hash.slice(1) === h || (h === "add" && !location.hash)) route(); else location.hash = h; }
 $("tabbar").addEventListener("click", e => { const b = e.target.closest("button[data-go]"); if (b) go(b.dataset.go); });
 UI.bindLargeTitle($("ot-scroll"), $("ot-nav"));
+UI.bindLargeTitle($("tools-scroll"), $("tools-nav"));
+UI.bindLargeTitle($("prog-scroll"), $("prog-nav"));
+document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => go(b.dataset.back));
 UI.bindLargeTitle($("set-scroll"), $("set-nav"));
 
 const PIN_CODE = "24624046";
