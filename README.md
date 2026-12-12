@@ -11,6 +11,10 @@ iPhone 同 Android 都用得嘅網頁 App，iOS 風格（跟系統淺色／深�
 
 結轉規則：累積、訓練、假期結轉到下個循環；有錢累積每個循環完結清零。
 
+## 團隊共用工作進度
+設定 › 團隊共用工作進度：入團隊碼（最少 6 個字）同你嘅名 → 加入。入同一個碼嘅同事睇同改同一份「工作進度」同「工作進度（附加）」，每項會記低邊個幾時改。超時記錄唔共用。
+伺服器：`netlify/functions/team.mts`（Netlify Function），資料存 Netlify Blobs（store `dsoa-teams`，key 係團隊碼嘅 SHA-256，唔存團隊碼原文）。同時有人改都唔會蓋走對方（有版本檢查）。只喺 Netlify 網址用得。
+
 ## 儲存
 | 方式 | 點用 |
 |---|---|
@@ -32,6 +36,12 @@ Google 要知道邊個網址可以用你嘅 App，所以要建立一個免費「
    （試用時亦可以直接貼喺 App 嘅 設定 › Google 設定（進階）。）
 
 注意：直接開 `index.html` 檔案、或者喺 claude.ai 預覽入面，Google 登入用唔到；要用網址（GitHub Pages）開。
+
+## 檔案結構
+- `public/`：網站（`index.html`、`privacy.html`、圖示、manifest）
+- `netlify/functions/team.mts`：團隊共用 API（`/api/team`）
+- `netlify.toml`、`package.json`：Netlify 設定同依賴（`@netlify/blobs`、`@netlify/functions`）
+- 發佈：喺呢個資料夾 `netlify deploy --prod`
 
 ## 檔案
 （GitHub 只放網站檔案；`src/app.html`、`build.py` 同模組喺 Mac 嘅 `claude project/TimeCalculatorWeb` 同 `claude project/Modules`。）

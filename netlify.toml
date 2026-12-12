@@ -1,9 +1,11 @@
-# Netlify 設定：純靜態網站，唔使 build
+# Netlify 設定：public/ 係網站，netlify/functions/ 係伺服器功能（團隊共用工作進度）
 [build]
-  publish = "."
+  publish = "public"
   command = ""
 
-# index.html 每次都檢查有冇新版（更新即時生效）
+[functions]
+  directory = "netlify/functions"
+
 [[headers]]
   for = "/"
   [headers.values]
@@ -12,14 +14,12 @@
   for = "/index.html"
   [headers.values]
     Cache-Control = "no-cache"
-
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Frame-Options = "SAMEORIGIN"
-
 [[headers]]
   for = "/manifest.webmanifest"
   [headers.values]
