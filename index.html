@@ -316,6 +316,15 @@ button.row:active, .row.tap:active { background: var(--fill3); }
 .prow .pcs { margin-top: 7px; gap: 6px; }
 .prow .v { font-size: 15px; }
 .prow .v.ok { color: var(--green); font-weight: 600; }
+.xhead { display: flex; align-items: center; gap: 6px; padding: 10px 16px 2px; font-size: 15px; font-weight: 600; }
+.xrow { padding-top: 6px; padding-bottom: 8px; }
+.xrow .who { width: 40px; flex: none; font-size: 13px; font-weight: 700; color: var(--c); }
+.xrow .pcs { margin: 0; gap: 6px; }
+.prog-hero .xl { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.prog-hero .xl .who { width: 36px; font-weight: 700; font-size: 14px; color: var(--c); }
+.prog-hero .xl .pcs { margin: 0; flex: 1; gap: 4px; justify-content: space-between; }
+.prog-hero .xl .pc { width: 30px; height: 30px; }
+.prog-hero .xb { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .prow.now { background: color-mix(in srgb, var(--tint) 9%, var(--bg2)); }
 .task { display: block; padding: 10px 16px 12px; position: relative; }
 .task + .task::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; height: .5px; background: var(--sep); }
@@ -453,6 +462,11 @@ button.row:active, .row.tap:active { background: var(--fill3); }
 <section class="view" id="view-prog">
   <header class="nav large" id="prog-nav"><div class="nav-row"><div class="nav-l"><button class="bar-btn back" data-back="tools"><span data-ic="chevL"></span>工具</button></div><div class="nav-title">工作進度</div><div class="nav-r"></div></div></header>
   <div class="scroll" id="prog-scroll"><h1 class="large-title">工作進度</h1><div id="prog-body"></div></div>
+</section>
+
+<section class="view" id="view-progx">
+  <header class="nav large" id="progx-nav"><div class="nav-row"><div class="nav-l"><button class="bar-btn back" data-back="tools"><span data-ic="chevL"></span>工具</button></div><div class="nav-title">工作進度（附加）</div><div class="nav-r"></div></div></header>
+  <div class="scroll" id="progx-scroll"><h1 class="large-title">工作進度（附加）</h1><div id="progx-body"></div></div>
 </section>
 
 <section class="view" id="view-ot">
@@ -842,7 +856,7 @@ const GoogleDriveSync = (() => {
 </script>
 <script>
 /* ================= App：時間計算機 ================= */
-const APP_VERSION = "2.2";
+const APP_VERSION = "2.3";
 /* Google 雲端儲存：喺 Google Cloud 建立「網頁應用程式」OAuth 用戶端 ID 之後貼喺下面（步驟睇 README.md）。
    亦可以暫時喺 App 嘅「設定 › Google 設定（進階）」度貼。 */
 const GOOGLE_CLIENT_ID = "";
@@ -1093,6 +1107,9 @@ function normalizeOT(o) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(o.progressFrom || "")) o.progressFrom = "2025-12-07";
   o.progressAhead = Math.max(0, Math.min(60, parseInt(o.progressAhead, 10)));
   if (Number.isNaN(o.progressAhead)) o.progressAhead = 1;
+  if (!o.progressX || typeof o.progressX !== "object") o.progressX = {};
+  o.progressXAhead = Math.max(0, Math.min(60, parseInt(o.progressXAhead, 10)));
+  if (Number.isNaN(o.progressXAhead)) o.progressXAhead = 1;
   return o;
 }
 const store = WebBackup.createStore({ key: OT_KEY, defaults: defaultOT, normalize: normalizeOT, snapshots: 12 });
@@ -1679,9 +1696,12 @@ function renderTools() {
         <div class="main"><div class="t">超時記錄</div><div class="sub num">今期結餘：累 ${hm(cl.acc)} · 錢 ${hm(cl.paid)} · 訓 ${hm(cl.train)}</div></div>${ic("chevR", "chev")}</button>
       <button class="row" id="tl-prog"><span class="badge" style="background:var(--green)">${ic("checklist")}</span>
         <div class="main"><div class="t">工作進度（DSOA）</div><div class="sub">今期完成 ${d}/${n} 項</div><div class="pcs tool-pcs">${DSOA_TASKS.map((t, i) => stageCircle(p.s[i], p.na[i], i + 1)).join("")}</div></div>${ic("chevR", "chev")}</button>
+      <button class="row" id="tl-progx"><span class="badge" style="background:var(--indigo)">${ic("checklist")}</span>
+        <div class="main"><div class="t">工作進度（附加）</div><div class="sub">今期 ${XSUBS.map(x => { const q = progOf(cs, x.id); return `${x.id} ${progDone(q)}/${progApplicable(q)}`; }).join(" · ")}</div></div>${ic("chevR", "chev")}</button>
     </div></div>`;
   $("tl-ot").onclick = () => go("ot");
   $("tl-prog").onclick = () => go("prog");
+  $("tl-progx").onclick = () => go("progx");
 }
 
 /* ============================================================
@@ -1697,8 +1717,8 @@ const DSOA_TASKS = [
   { name: "更表" }
 ];
 const STAGES = [{ name: "列印", icon: "printer", c: "var(--orange)" }, { name: "簽名", icon: "pen", c: "var(--blue)" }, { name: "完成", icon: "check", c: "var(--green)" }];
-function progOf(cs) {
-  const p = ot.progress[cs] || {};
+function progOf(cs, sub) {
+  const p = (sub ? ot.progressX[cs + "#" + sub] : ot.progress[cs]) || {};
   const s = DSOA_TASKS.map((t, i) => Math.max(0, Math.min(3, (p.s && +p.s[i]) || 0)));
   const na = DSOA_TASKS.map((t, i) => !!(p.na && p.na[i]));
   return { s, na };
@@ -1706,11 +1726,12 @@ function progOf(cs) {
 const progApplicable = p => p.na.filter(x => !x).length;
 const progDone = p => p.s.filter((x, i) => !p.na[i] && x >= 3).length;
 const progPct = p => { const n = progApplicable(p); return n ? Math.round(p.s.reduce((a, x, i) => a + (p.na[i] ? 0 : x), 0) / (n * 3) * 100) : 100; };
-function setProg(cs, p) { ot.progress[cs] = { s: p.s.slice(), na: p.na.slice() }; saveOT(); }
-function progList() {
+function setProg(cs, p, sub) { const v = { s: p.s.slice(), na: p.na.slice() }; if (sub) ot.progressX[cs + "#" + sub] = v; else ot.progress[cs] = v; saveOT(); }
+const XSUBS = [{ id: "SAO", c: "var(--indigo)" }, { id: "AO", c: "var(--teal)" }];
+function progList(extra) {
   const first = cycleStartFor(ot.progressFrom), cur = cycleStartFor(todayISO());
-  let last = addDays(cur > first ? cur : first, CYCLE_LEN * ot.progressAhead);
-  for (const k of Object.keys(ot.progress)) if (k > last && ot.progress[k]) last = k;
+  let last = addDays(cur > first ? cur : first, CYCLE_LEN * (extra ? ot.progressXAhead : ot.progressAhead));
+  for (const k0 of Object.keys(extra ? ot.progressX : ot.progress)) { const k = k0.slice(0, 10); if (k > last) last = k; }
   const out = []; let c = first, g = 0;
   while (c <= last && g++ < 500) { out.push(c); c = addDays(c, CYCLE_LEN); }
   return out;
@@ -1751,9 +1772,35 @@ function renderProg() {
   $("pg-add").onclick = () => { ot.progressAhead = Math.min(60, ot.progressAhead + 1); saveOT(); const l = progList(); UI.toast(`已加入 ${shortRange(l[l.length - 1])}`, "plus"); renderProg(); };
   $("prog-body").querySelectorAll("[data-pc]").forEach(b => b.onclick = () => openProgSheet(b.dataset.pc));
 }
-function openProgSheet(cs) {
-  let p = progOf(cs);
-  const sh = UI.openSheet({ title: shortRange(cs), left: "", right: "完成", html: `<div id="ps-body"></div>`, onRight: close => close(), onClose: () => refreshView() });
+function renderProgX() {
+  const list = progList(true), cur = cycleStartFor(todayISO()), left = daysBetween(todayISO(), cycleEnd(cur));
+  const circles = (q) => `<div class="pcs">${DSOA_TASKS.map((t, i) => stageCircle(q.s[i], q.na[i], i + 1)).join("")}</div>`;
+  let sections = "";
+  for (const [y, arr] of groupByYear(list)) {
+    sections += `<div class="section"><div class="section-h">${y} 年開始</div>${arr.map(cs => `<div class="group${cs === cur ? " now" : ""}" style="margin-bottom:10px">
+      <div class="xhead num">${shortRange(cs)} ${cs === cur ? '<span class="tag">今期</span>' : ""}</div>
+      ${XSUBS.map(x => { const q = progOf(cs, x.id), dd = progDone(q), nn = progApplicable(q), all = dd === nn;
+        return `<button class="row prow xrow" data-pc="${cs}" data-sub="${x.id}" style="--c:${x.c}"><span class="who">${x.id}</span><div class="main">${circles(q)}</div>
+          <span class="v${all ? " ok" : ""}">${all ? "✓" : `${dd}/${nn}`}</span>${ic("chevR", "chev")}</button>`; }).join("")}
+    </div>`).join("")}</div>`;
+  }
+  $("progx-body").innerHTML = `
+    <div class="prog-hero"><div class="h"><b>今期</b><span>${left >= 0 ? `仲有 ${left} 日` : ""}</span></div>
+      <div class="r num">${cycleRange(cur)}</div>
+      ${XSUBS.map(x => { const q = progOf(cur, x.id); return `<div class="xl" style="--c:${x.c}"><span class="who">${x.id}</span>${circles(q)}</div>`; }).join("")}
+      <div class="xb">${XSUBS.map(x => `<button class="btn" data-open="${x.id}" style="background:${x.c}">${ic("checklist")} ${x.id} 清單</button>`).join("")}</div></div>
+    <div class="legend">${[0, 1, 2, 3].map(k => `<span>${stageCircle(k, false, "")}${k ? STAGES[k - 1].name : "未開始"}</span>`).join("")}<span>${stageCircle(0, true, "")}唔適用</span></div>
+    ${sections}
+    <div class="section"><div class="group"><button class="row center" id="px-add">${ic("plus")} 加入下一個循環</button></div></div>
+    <div class="task-key">${DSOA_TASKS.map((t, i) => `${i + 1}. ${esc(t.name)}`).join("<br>")}</div>`;
+  $("progx-body").querySelectorAll("[data-open]").forEach(b => b.onclick = () => openProgSheet(cur, b.dataset.open));
+  $("progx-body").querySelectorAll("[data-pc]").forEach(b => b.onclick = () => openProgSheet(b.dataset.pc, b.dataset.sub));
+  $("px-add").onclick = () => { ot.progressXAhead = Math.min(60, ot.progressXAhead + 1); saveOT(); const l = progList(true); UI.toast(`已加入 ${shortRange(l[l.length - 1])}`, "plus"); renderProgX(); };
+  if (!renderProgX.scrolled) { renderProgX.scrolled = true; const nowG = $("progx-body").querySelector(".group.now"); if (nowG) setTimeout(() => { const sc = $("progx-scroll"); sc.scrollTop = Math.max(0, nowG.offsetTop - sc.clientHeight / 3); }, 0); }
+}
+function openProgSheet(cs, sub) {
+  let p = progOf(cs, sub);
+  const sh = UI.openSheet({ title: (sub ? sub + " · " : "") + shortRange(cs), left: "", right: "完成", html: `<div id="ps-body"></div>`, onRight: close => close(), onClose: () => refreshView() });
   const body = sh.el.querySelector("#ps-body");
   const draw = () => {
     const d = progDone(p), n = progApplicable(p);
@@ -1766,11 +1813,11 @@ function openProgSheet(cs) {
       <div class="section"><div class="group"><button type="button" class="row center" id="ps-all">${ic("check")} 全部設為完成</button><button type="button" class="row danger" id="ps-reset">重設呢期</button></div></div>`;
     body.querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
       const i = +b.dataset.t, k = +b.dataset.k;
-      p.s[i] = p.s[i] === k ? k - 1 : k; setProg(cs, p); draw();
+      p.s[i] = p.s[i] === k ? k - 1 : k; setProg(cs, p, sub); draw();
     });
-    body.querySelectorAll("[data-na]").forEach(b => b.onclick = () => { const i = +b.dataset.na; p.na[i] = !p.na[i]; setProg(cs, p); draw(); });
-    body.querySelector("#ps-all").onclick = () => { p.s = p.s.map(() => 3); setProg(cs, p); draw(); UI.toast("呢期全部完成", "check"); };
-    body.querySelector("#ps-reset").onclick = () => UI.actionSheet({ title: "重設呢期嘅進度？", actions: [{ label: "重設", style: "destructive", onClick: () => { p = { s: p.s.map(() => 0), na: p.na.slice() }; setProg(cs, p); draw(); } }] });
+    body.querySelectorAll("[data-na]").forEach(b => b.onclick = () => { const i = +b.dataset.na; p.na[i] = !p.na[i]; setProg(cs, p, sub); draw(); });
+    body.querySelector("#ps-all").onclick = () => { p.s = p.s.map(() => 3); setProg(cs, p, sub); draw(); UI.toast("呢期全部完成", "check"); };
+    body.querySelector("#ps-reset").onclick = () => UI.actionSheet({ title: "重設呢期嘅進度？", actions: [{ label: "重設", style: "destructive", onClick: () => { p = { s: p.s.map(() => 0), na: p.na.slice() }; setProg(cs, p, sub); draw(); } }] });
   };
   draw();
 }
@@ -1778,11 +1825,11 @@ function openProgSheet(cs) {
 /* ============================================================
    分頁、PIN、開 App
    ============================================================ */
-function activeView() { return ["add", "calc", "tools", "prog", "ot", "set"].find(v => $("view-" + v).classList.contains("active")) || "add"; }
+function activeView() { return ["add", "calc", "tools", "prog", "progx", "ot", "set"].find(v => $("view-" + v).classList.contains("active")) || "add"; }
 function refreshView() {
   const v = activeView();
   if (v === "add") renderAdd(); else if (v === "ot") renderOT(); else if (v === "set") renderSettings();
-  else if (v === "tools") renderTools(); else if (v === "prog") renderProg();
+  else if (v === "tools") renderTools(); else if (v === "prog") renderProg(); else if (v === "progx") renderProgX();
 }
 function show(view) {
   $("view-add").classList.toggle("active", view === "add");
@@ -1790,23 +1837,26 @@ function show(view) {
   $("view-ot").classList.toggle("active", view === "ot");
   $("view-tools").classList.toggle("active", view === "tools");
   $("view-prog").classList.toggle("active", view === "prog");
+  $("view-progx").classList.toggle("active", view === "progx");
   $("view-set").classList.toggle("active", view === "set");
-  const tab = ["ot", "prog"].includes(view) ? "tools" : view;
+  const tab = ["ot", "prog", "progx"].includes(view) ? "tools" : view;
   document.querySelectorAll("#tabbar button[data-go]").forEach(b => { b.classList.toggle("on", b.dataset.go === tab); if (b.dataset.go === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   if (view === "add") { addEntry = ""; renderAdd(); }
   else if (view === "ot") renderOT();
   else if (view === "tools") renderTools();
   else if (view === "prog") renderProg();
+  else if (view === "progx") renderProgX();
   else if (view === "set") renderSettings();
   else { cmode = view === "calc" ? "std" : "time"; buildKeys(); renderCalc(); }
 }
-function route() { const h = location.hash.slice(1); show(["ot", "set", "calc", "time", "tools", "prog"].includes(h) ? h : "add"); }
+function route() { const h = location.hash.slice(1); show(["ot", "set", "calc", "time", "tools", "prog", "progx"].includes(h) ? h : "add"); }
 window.addEventListener("hashchange", route);
 function go(h) { if (location.hash.slice(1) === h || (h === "add" && !location.hash)) route(); else location.hash = h; }
 $("tabbar").addEventListener("click", e => { const b = e.target.closest("button[data-go]"); if (b) go(b.dataset.go); });
 UI.bindLargeTitle($("ot-scroll"), $("ot-nav"));
 UI.bindLargeTitle($("tools-scroll"), $("tools-nav"));
 UI.bindLargeTitle($("prog-scroll"), $("prog-nav"));
+UI.bindLargeTitle($("progx-scroll"), $("progx-nav"));
 document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => go(b.dataset.back));
 UI.bindLargeTitle($("set-scroll"), $("set-nav"));
 
