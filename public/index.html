@@ -903,7 +903,7 @@ const GoogleDriveSync = (() => {
 </script>
 <script>
 /* ================= App：時間計算機 ================= */
-const APP_VERSION = "2.5";
+const APP_VERSION = "2.5.1";
 /* Google 雲端儲存：喺 Google Cloud 建立「網頁應用程式」OAuth 用戶端 ID 之後貼喺下面（步驟睇 README.md）。
    亦可以暫時喺 App 嘅「設定 › Google 設定（進階）」度貼。 */
 const GOOGLE_CLIENT_ID = "";
@@ -1790,8 +1790,9 @@ function shiftPos(team, iso) { return md(md(daysBetween(TEAM_ANCHOR, iso), 5) - 
 function shiftOf(team, iso) { const p = shiftPos(team, iso); return p === 0 || p === 1 ? "D" : p === 2 ? "N" : ""; }
 function teamCode(team, iso) { const p = shiftPos(team, iso); if (p > 2) return ""; const start = addDays(iso, -p); return team + (md(Math.floor(daysBetween(TEAM_NO_REF[team], start) / 5), 10) + 1); }
 const cycleDays = cs => Array.from({ length: CYCLE_LEN }, (_, i) => addDays(cs, i));
-const SHC = { D: "var(--blue)", N: "var(--indigo)", V: "var(--green)", O: "var(--gray)" };
-const SHN = { D: "D", N: "N", V: "VL", O: "放" };
+const SHC = { D: "var(--blue)", N: "var(--indigo)", V: "var(--green)", R: "var(--orange)", O: "var(--gray)" };
+const SHN = { D: "D", N: "N", V: "VL", R: "R", O: "放" };
+const ROTA_DAY_HOURS = 12 * 60;
 const SH = (() => { let st = {}; try { st = JSON.parse(pref("shift.state") || "{}") || {}; } catch (e) {} return Object.assign({ mode: "move", cyc: "", from: "E", to: "B", date: "", ov: {}, team: "E", cs: "", ce: "" }, st); })();
 const saveSH = () => setPref("shift.state", JSON.stringify(SH));
 function shiftCycles() {
@@ -1826,11 +1827,11 @@ function renderShift() {
   let body = `<div class="sh-seg"><div class="seg" id="sh-mode"><button type="button" data-m="move" class="${SH.mode === "move" ? "on" : ""}">調隊</button><button type="button" data-m="course" class="${SH.mode === "course" ? "on" : ""}">上課程</button></div></div>`;
 
   if (SH.mode === "move") {
-    let o = 0, n = 0, a = 0, changed = 0;
+    let o = 0, n = 0, a = 0, changed = 0, rDays = 0;
     const rows = days.map(d => {
       const os = shiftOf(SH.from, d), ns = shiftOf(SH.to, d), auto = d < SH.date ? os : ns;
       const act = SH.ov[d] || (auto || "O"); if (SH.ov[d]) changed++;
-      if (os) o++; if (ns) n++; if (act !== "O") a++;
+      if (os) o++; if (ns) n++; if (act !== "O") a++; if (act === "R") rDays++;
       return { d, os, ns, act };
     });
     const diff = a - TARGET_DAYS;
@@ -1843,9 +1844,10 @@ function renderShift() {
       </div><div class="section-f">轉隊日期當日起跟新隊伍；之前跟原本隊伍。</div></div>
       <div class="res" style="--c:${msg.c}"><div class="big"><b class="num">${a}</b><span>日實際上班（目標 ${TARGET_DAYS} 日）</span></div>
         <div class="msg">${msg.t}</div>
-        <div class="stats num"><div><small>原本 ${SH.from} 隊</small><b>${o} 日</b></div><div><small>新 ${SH.to} 隊</small><b>${n} 日</b></div><div><small>賺 Rota</small><b>${hm(a * ROTA_PER_DAY)}</b></div></div>
-        <div class="note">${fmtYMD(SH.cyc)} – ${fmtYMD(cEnd)}。${changed ? `你改咗 ${changed} 日（橙框）。` : ""}VL 當返咗工。撳下面任何一日可以改返工／放假。</div></div>
-      <div class="cal-legend"><span><i style="background:var(--blue)"></i>D 日更</span><span><i style="background:var(--indigo)"></i>N 夜更</span><span><i style="background:var(--green)"></i>VL</span><span>細字：原本隊／新隊</span></div>
+        <div class="stats num"><div><small>原本 ${SH.from} 隊</small><b>${o} 日</b></div><div><small>新 ${SH.to} 隊</small><b>${n} 日</b></div><div><small>賺 Rota</small><b>${hm((a - rDays) * ROTA_PER_DAY)}</b></div></div>
+        ${rDays ? `<div class="note">用咗 R ${rDays} 日（每日 12 小時，共 ${hm(rDays * ROTA_DAY_HOURS)} Rota）。R 計入 30 日，但嗰日唔賺 Rota。</div>` : ""}
+        <div class="note">${fmtYMD(SH.cyc)} – ${fmtYMD(cEnd)}。${changed ? `你改咗 ${changed} 日（橙框）。` : ""}VL 當返咗工；R 計入 30 日。撳下面任何一日可以改返工／放假。</div></div>
+      <div class="cal-legend"><span><i style="background:var(--blue)"></i>D 日更</span><span><i style="background:var(--indigo)"></i>N 夜更</span><span><i style="background:var(--green)"></i>VL</span><span><i style="background:var(--orange)"></i>R Rota</span><span>細字：原本隊／新隊</span></div>
       ${calGrid(days, d => { const r = rows.find(x => x.d === d), w = r.act !== "O";
         return `<button type="button" class="dc${w ? " w" : ""}${SH.ov[d] ? " ov" : ""}${d === today ? " today" : ""}" data-d="${d}" style="--c:${SHC[r.act]}"><span class="dn">${+d.slice(8)}</span><span class="cd">${w ? SHN[r.act] : ""}</span><span class="cm">${SH.from}${r.os || "–"}·${SH.to}${r.ns || "–"}</span></button>`; })}
       <div class="section" style="margin-top:12px"><div class="group"><button type="button" class="row center" id="sh-reset">${ic("history")} 清除改動，跟返自動</button></div></div>`;
@@ -1883,6 +1885,7 @@ function renderShift() {
     const d = b.dataset.d, set = v => { if (v) SH.ov[d] = v; else delete SH.ov[d]; saveSH(); const y = $("shift-scroll").scrollTop; renderShift(); $("shift-scroll").scrollTop = y; };
     UI.actionSheet({ title: `${fmtYMD(d)}（星期${weekday(d)}）`, message: `原本 ${SH.from} 隊：${shiftOf(SH.from, d) || "放"}　新 ${SH.to} 隊：${shiftOf(SH.to, d) || "放"}`, actions: [
       { label: "返 D（日更）", onClick: () => set("D") }, { label: "返 N（夜更）", onClick: () => set("N") },
+      { label: "R（放 Rota）", onClick: () => set("R") },
       { label: "放假（唔返）", onClick: () => set("O") }, { label: "VL（當返咗工）", onClick: () => set("V") },
       { label: "跟返自動", onClick: () => set(null) }] });
   });
