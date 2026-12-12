@@ -173,6 +173,17 @@ button.row:active, .row.tap:active { background: var(--fill3); }
 .sheet .nav-row { flex: none; }
 .sheet .scroll { padding: 8px 0 calc(var(--safe-b) + 20px); }
 
+/* ---- 捲動選擇器（wheel） ---- */
+.wheel { position: relative; display: flex; justify-content: center; align-items: center; gap: 4px; height: 200px; margin: 8px 16px 16px; overflow: hidden; }
+.wheel-band { position: absolute; left: 0; right: 0; top: 80px; height: 40px; border-radius: 10px; background: var(--fill3); pointer-events: none; }
+.wheel-col { position: relative; height: 200px; width: 80px; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+.wheel-col::-webkit-scrollbar { display: none; }
+.wheel-pad { height: 80px; }
+.wheel-item { height: 40px; line-height: 40px; text-align: center; font-size: 21px; color: var(--label2); scroll-snap-align: center; font-variant-numeric: tabular-nums; cursor: pointer; }
+.wheel-item.on { color: var(--label); font-weight: 600; }
+.wheel-suffix { position: relative; font-size: 17px; font-weight: 600; margin-right: 10px; }
+
 /* ---- 動作表（action sheet） ---- */
 .as-bg { position: fixed; inset: 0; z-index: 60; background: var(--dim); display: flex; align-items: flex-end; justify-content: center;
   padding: 0 8px calc(var(--safe-b) + 8px); opacity: 0; pointer-events: none; transition: opacity .2s; }
@@ -388,6 +399,7 @@ button.row:active, .row.tap:active { background: var(--fill3); }
 /* 設定 */
 .row .unit { color: var(--label2); margin-left: -6px; }
 .row input.note { width: 100%; text-align: left; color: var(--label); }
+.row input.tpick, #s-hpd { cursor: pointer; color: var(--tint); }
 .row .v.ok { color: var(--green); }
 .row .v.warn { color: var(--orange); }
 .row .v.bad { color: var(--red); }
@@ -540,7 +552,7 @@ button.row:active, .row.tap:active { background: var(--fill3); }
 
 <script>
 /* ==== IOSWebUIKit v1 — 圖示（SF Symbols 風格線條，自己畫）＋介面小工具 ====
-   ic("clock") → <svg> 字串；UI.toast / UI.actionSheet / UI.openSheet / UI.bindLargeTitle / UI.applyTheme */
+   ic("clock") → <svg> 字串；UI.toast / UI.actionSheet / UI.openSheet / UI.wheelPicker / UI.timePicker / UI.bindLargeTitle / UI.applyTheme */
 const ICONS = {
   plusCircle: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
   calc: '<rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M8.5 6.5h7"/><path d="M9 11h.01M12 11h.01M15 11h.01M9 14.3h.01M12 14.3h.01M15 14.3h.01M9 17.6h.01M12 17.6h.01M15 17.6h.01" stroke-width="2.4"/>',
@@ -638,13 +650,41 @@ const UI = (() => {
     scrollEl.addEventListener("scroll", upd, { passive: true }); upd();
   }
 
+  /* 捲動選擇器（好似 iPhone 鬧鐘）：columns = [{ values: [...], labels?: [...], index, suffix? }]
+     onDone(indexes) 喺撳「完成」時回傳每欄揀中嘅位置 */
+  function wheelPicker({ title = "", columns = [], onDone, doneLabel = "完成" }) {
+    const ITEM = 40;
+    const cols = columns.map((c, ci) => `<div class="wheel-col" data-c="${ci}"><div class="wheel-pad"></div>${c.values.map((v, i) =>
+      `<div class="wheel-item" data-i="${i}">${esc(c.labels ? c.labels[i] : v)}</div>`).join("")}<div class="wheel-pad"></div></div>${c.suffix ? `<div class="wheel-suffix">${esc(c.suffix)}</div>` : ""}`).join("");
+    const sh = openSheet({ title, left: "取消", right: doneLabel, html: `<div class="wheel"><div class="wheel-band"></div>${cols}</div>`,
+      onRight: close => { const idx = [...sh.el.querySelectorAll(".wheel-col")].map(el => clampIdx(el)); close(); if (onDone) onDone(idx); } });
+    const clampIdx = el => { const n = el.querySelectorAll(".wheel-item").length; return Math.max(0, Math.min(n - 1, Math.round(el.scrollTop / ITEM))); };
+    const mark = el => { const k = clampIdx(el); el.querySelectorAll(".wheel-item").forEach((it, i) => it.classList.toggle("on", i === k)); };
+    sh.el.querySelectorAll(".wheel-col").forEach((el, ci) => {
+      requestAnimationFrame(() => { el.scrollTop = (columns[ci].index || 0) * ITEM; mark(el); });
+      el.addEventListener("scroll", () => mark(el), { passive: true });
+      el.addEventListener("click", e => { const it = e.target.closest(".wheel-item"); if (it) el.scrollTo({ top: +it.dataset.i * ITEM, behavior: "smooth" }); });
+    });
+    return sh;
+  }
+  /* 揀時數（小時：分鐘）；minutes 係總分鐘數 */
+  function timePicker({ title = "", minutes = 0, maxHours = 500, minuteStep = 1, onDone }) {
+    const hrs = Array.from({ length: maxHours + 1 }, (_, i) => i);
+    const mins = Array.from({ length: Math.ceil(60 / minuteStep) }, (_, i) => i * minuteStep);
+    const m = Math.max(0, Math.round(minutes || 0));
+    return wheelPicker({ title, columns: [
+      { values: hrs, index: Math.min(maxHours, Math.floor(m / 60)), suffix: "小時" },
+      { values: mins, labels: mins.map(x => String(x).padStart(2, "0")), index: Math.round((m % 60) / minuteStep) % mins.length, suffix: "分鐘" }
+    ], onDone: ([h, k]) => onDone && onDone(hrs[h] * 60 + mins[k]) });
+  }
+
   /* 外觀：auto | light | dark */
   function applyTheme(mode) {
     const r = document.documentElement;
     if (mode === "light" || mode === "dark") r.dataset.theme = mode; else delete r.dataset.theme;
   }
 
-  return { esc, toast, actionSheet, openSheet, bindLargeTitle, applyTheme };
+  return { esc, toast, actionSheet, openSheet, wheelPicker, timePicker, bindLargeTitle, applyTheme };
 })();
 /* ==== end IOSWebUIKit js ==== */
 </script>
@@ -903,7 +943,7 @@ const GoogleDriveSync = (() => {
 </script>
 <script>
 /* ================= App：時間計算機 ================= */
-const APP_VERSION = "2.5.1";
+const APP_VERSION = "2.5.2";
 /* Google 雲端儲存：喺 Google Cloud 建立「網頁應用程式」OAuth 用戶端 ID 之後貼喺下面（步驟睇 README.md）。
    亦可以暫時喺 App 嘅「設定 › Google 設定（進階）」度貼。 */
 const GOOGLE_CLIENT_ID = "";
@@ -1595,18 +1635,18 @@ function renderSettings() {
   const sc = $("set-scroll"), top = sc.scrollTop;
   const st = syncStatus(), snaps = store.listSnapshots();
   const theme = pref("theme") || "auto";
-  const hmIn = (k, id, val) => `<label class="row">${badge(k, false)}<span class="main t">${CATS[k].long}</span><input id="${id}" class="num" inputmode="decimal" value="${hm(val)}"></label>`;
+  const hmIn = (k, id, val) => `<label class="row">${badge(k, false)}<span class="main t">${CATS[k].long}</span><input id="${id}" class="num tpick" readonly value="${hm(val)}" data-title="${CATS[k].long}"></label>`;
   const isIOS = WebBackup.isIOS(), isAndroid = WebBackup.isAndroid();
   $("set-body").innerHTML = `
     <div class="section"><div class="section-h">期初結餘（年初）</div><div class="group icons">
       <label class="row"><span class="badge" style="background:var(--red)">${ic("calendar")}</span><span class="main t">起算日</span><input type="date" id="s-date" value="${ot.initial.date}"></label>
       ${hmIn("acc", "s-acc", ot.initial.acc)}${hmIn("paid", "s-paid", ot.initial.paid)}${hmIn("train", "s-train", ot.initial.train)}${hmIn("leave", "s-leave", ot.initial.leave)}
-    </div><div class="section-f">填起算日嗰日嘅結餘（例如年初）。之後每個循環自動由上一個結轉：累積、訓練、假期會結轉；有錢累積每個循環完結清零。鐘數入 H:MM，例如 12:30。</div></div>
+    </div><div class="section-f">填起算日嗰日嘅結餘（例如年初）。之後每個循環自動由上一個結轉：累積、訓練、假期會結轉；有錢累積每個循環完結清零。撳時數就可以上下捲動揀小時同分鐘。</div></div>
 
     <div class="section"><div class="section-h">循環</div><div class="group icons">
       <div class="row"><span class="badge" style="background:var(--orange)">${ic("repeat")}</span><span class="main t">每個循環</span><span class="v">${CYCLE_LEN} 日</span></div>
       <label class="row"><span class="badge" style="background:var(--indigo)">${ic("calendar")}</span><span class="main t">循環起點</span><input type="date" id="s-anchor" value="${ot.anchor}"></label>
-      <label class="row"><span class="badge" style="background:var(--teal)">${ic("clock")}</span><span class="main t">一日等於</span><input id="s-hpd" class="num" inputmode="decimal" value="${ot.hoursPerDay}" style="width:4em"><span class="unit">小時</span></label>
+      <label class="row"><span class="badge" style="background:var(--teal)">${ic("clock")}</span><span class="main t">一日等於</span><input id="s-hpd" class="num" readonly value="${ot.hoursPerDay}" style="width:4em"><span class="unit">小時</span></label>
       <div class="row"><span class="badge" style="background:var(--blue)">${ic("plusCircle")}</span><div class="main"><div class="t">預先開未來循環</div><div class="sub">而家開到 ${ot.cyclesAhead} 個</div></div>
         <span class="stepper"><button type="button" id="s-cyc-minus" aria-label="減少"${ot.cyclesAhead <= 0 ? " disabled" : ""}>${ic("minus")}</button><button type="button" id="s-cyc-plus" aria-label="增加"${ot.cyclesAhead >= 60 ? " disabled" : ""}>${ic("plus")}</button></span></div>
     </div><div class="section-f num" id="s-cyc-f">${cycFooter()}</div></div>
@@ -1668,6 +1708,12 @@ function renderSettings() {
     UI.toast("已儲存");
   };
   ["s-date", "s-acc", "s-paid", "s-train", "s-leave", "s-anchor", "s-hpd"].forEach(id => s(id).addEventListener("change", saveInit));
+  /* 時數用捲動揀 */
+  $("set-body").querySelectorAll("input.tpick").forEach(inp => inp.onclick = () => UI.timePicker({ title: inp.dataset.title, minutes: parseHM(inp.value), maxHours: 999,
+    onDone: m => { inp.value = hm(m); inp.dispatchEvent(new Event("change")); } }));
+  s("s-hpd").onclick = () => { const vals = Array.from({ length: 47 }, (_, i) => 1 + i * 0.5);
+    UI.wheelPicker({ title: "一日等於幾多小時", columns: [{ values: vals, index: Math.max(0, vals.indexOf(ot.hoursPerDay)), suffix: "小時" }],
+      onDone: ([i]) => { s("s-hpd").value = vals[i]; s("s-hpd").dispatchEvent(new Event("change")); } }); };
   if (s("s-tjoin")) s("s-tjoin").onclick = () => teamJoin(s("s-tcode").value, s("s-tname").value).then(() => renderSettings());
   if (s("s-tleave")) s("s-tleave").onclick = () => { teamLeave(); setTimeout(renderSettings, 400); };
   if (s("s-tleave") && s("s-tname")) s("s-tname").onchange = ev => { const v = ev.target.value.trim(); if (v) { setPref("team.name", v); UI.toast("已改名"); } };
