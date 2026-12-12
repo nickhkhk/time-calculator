@@ -349,6 +349,42 @@ button.row:active, .row.tap:active { background: var(--fill3); }
 .who-line { margin: 4px 0 0 34px; font-size: 12px; color: var(--label2); }
 .tool-pcs .pc { width: 18px; height: 18px; }
 
+/* 上班日數計算 */
+.sh-seg { margin: 0 16px 18px; }
+.sh-seg .seg button { font-size: 15px; min-height: 34px; }
+.team-row { flex-wrap: wrap; }
+.team-row .seg { width: auto; flex: 1 1 200px; max-width: 260px; margin-left: auto; }
+.team-row .seg button { font-size: 15px; padding: 5px 0; }
+.row select.full { width: auto; max-width: 62%; color: var(--label); }
+.res { margin: 0 16px 22px; background: var(--bg2); border-radius: 14px; padding: 14px 16px; }
+.res .big { display: flex; align-items: baseline; gap: 8px; }
+.res .big b { font-size: 44px; font-weight: 700; line-height: 1; }
+.res .big span { color: var(--label2); font-size: 15px; }
+.res .msg { margin-top: 8px; font-size: 16px; font-weight: 600; color: var(--c, var(--green)); }
+.res .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.res .stats div { background: var(--fill3); border-radius: 10px; padding: 8px 10px; }
+.res .stats small { display: block; font-size: 12px; color: var(--label2); }
+.res .stats b { font-size: 17px; }
+.res .note { font-size: 13px; color: var(--label2); margin-top: 10px; line-height: 1.45; }
+.cal { margin: 0 16px; background: var(--bg2); border-radius: 12px; padding: 8px 6px 10px; }
+.cal .wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal .wh { font-size: 11px; color: var(--label2); text-align: center; padding: 2px 0 4px; }
+.dc { border: 0; border-radius: 8px; background: var(--fill3); min-height: 56px; padding: 3px 0 4px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; cursor: pointer; color: var(--label); position: relative; }
+.dc.blank { background: none; cursor: default; }
+.dc .dn { font-size: 11px; color: var(--label2); }
+.dc .cd { font-size: 17px; font-weight: 700; line-height: 1.15; min-height: 1.15em; }
+.dc .cm { font-size: 9px; color: var(--label2); letter-spacing: -.02em; white-space: nowrap; }
+.dc.w { background: color-mix(in srgb, var(--c) 18%, var(--bg2)); }
+.dc.w .cd { color: var(--c); }
+.dc.ov { box-shadow: inset 0 0 0 2px var(--tint); }
+.dc.today .dn { color: var(--red); font-weight: 700; }
+.dc.crs { background: color-mix(in srgb, var(--pink) 18%, var(--bg2)); box-shadow: inset 0 0 0 1.5px var(--pink); }
+.dc.crs .cd { color: var(--pink); }
+.dc.miss .cd { text-decoration: line-through; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 20px 4px; font-size: 12px; color: var(--label2); }
+.cal-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.month-h { font-size: 13px; font-weight: 600; color: var(--label2); padding: 6px 4px 4px; grid-column: 1 / -1; }
+
 /* 設定 */
 .row .unit { color: var(--label2); margin-left: -6px; }
 .row input.note { width: 100%; text-align: left; color: var(--label); }
@@ -468,6 +504,11 @@ button.row:active, .row.tap:active { background: var(--fill3); }
 <section class="view" id="view-prog">
   <header class="nav large" id="prog-nav"><div class="nav-row"><div class="nav-l"><button class="bar-btn back" data-back="tools"><span data-ic="chevL"></span>工具</button></div><div class="nav-title">工作進度</div><div class="nav-r"></div></div></header>
   <div class="scroll" id="prog-scroll"><h1 class="large-title">工作進度</h1><div id="prog-body"></div></div>
+</section>
+
+<section class="view" id="view-shift">
+  <header class="nav large" id="shift-nav"><div class="nav-row"><div class="nav-l"><button class="bar-btn back" data-back="tools"><span data-ic="chevL"></span>工具</button></div><div class="nav-title">上班日數計算</div><div class="nav-r"></div></div></header>
+  <div class="scroll" id="shift-scroll"><h1 class="large-title">上班日數計算</h1><div id="shift-body"></div></div>
 </section>
 
 <section class="view" id="view-progx">
@@ -862,7 +903,7 @@ const GoogleDriveSync = (() => {
 </script>
 <script>
 /* ================= App：時間計算機 ================= */
-const APP_VERSION = "2.4";
+const APP_VERSION = "2.5";
 /* Google 雲端儲存：喺 Google Cloud 建立「網頁應用程式」OAuth 用戶端 ID 之後貼喺下面（步驟睇 README.md）。
    亦可以暫時喺 App 嘅「設定 › Google 設定（進階）」度貼。 */
 const GOOGLE_CLIENT_ID = "";
@@ -1721,14 +1762,130 @@ function renderTools() {
     <div class="section"><div class="group icons">
       <button class="row" id="tl-ot"><span class="badge" style="background:var(--blue)">${ic("list")}</span>
         <div class="main"><div class="t">超時記錄</div><div class="sub num">今期結餘：累 ${hm(cl.acc)} · 錢 ${hm(cl.paid)} · 訓 ${hm(cl.train)}</div></div>${ic("chevR", "chev")}</button>
+      <button class="row" id="tl-shift"><span class="badge" style="background:var(--teal)">${ic("calendar")}</span>
+        <div class="main"><div class="t">上班日數計算</div><div class="sub">調隊、上課程：計實際上班日數同 Rota</div></div>${ic("chevR", "chev")}</button>
       <button class="row" id="tl-prog"><span class="badge" style="background:var(--green)">${ic("checklist")}</span>
         <div class="main"><div class="t">工作進度（DSOA）${teamOn() ? ' <span class="tag">團隊</span>' : ""}</div><div class="sub">今期完成 ${d}/${n} 項</div><div class="pcs tool-pcs">${DSOA_TASKS.map((t, i) => stageCircle(p.s[i], p.na[i], i + 1)).join("")}</div></div>${ic("chevR", "chev")}</button>
       <button class="row" id="tl-progx"><span class="badge" style="background:var(--indigo)">${ic("checklist")}</span>
         <div class="main"><div class="t">工作進度（附加）${teamOn() ? ' <span class="tag">團隊</span>' : ""}</div><div class="sub">今期 ${XSUBS.map(x => { const q = progOf(cs, x.id); return `${x.id} ${progDone(q)}/${progApplicable(q)}`; }).join(" · ")}</div></div>${ic("chevR", "chev")}</button>
     </div></div>`;
   $("tl-ot").onclick = () => go("ot");
+  $("tl-shift").onclick = () => go("shift");
   $("tl-prog").onclick = () => go("prog");
   $("tl-progx").onclick = () => go("progx");
+}
+
+/* ============================================================
+   上班日數計算：A–E 隊，返 3 日（D、D、N）放 2 日，5 日一轉
+   2026-11-22 係 E 隊第 1 日；開始隊伍每日倒退一隊（E→D→C→B→A）
+   每個 50 日循環每隊 30 日更；每返 1 日賺 1 小時 20 分鐘 Rota
+   ============================================================ */
+const TEAMS = ["A", "B", "C", "D", "E"];
+const TEAM_ANCHOR = "2026-11-22";
+const TEAM_START = { E: 0, D: 1, C: 2, B: 3, A: 4 };
+const TEAM_NO_REF = { A: "2026-11-21", B: "2026-11-20", C: "2026-11-19", D: "2026-11-18", E: "2026-11-17" };
+const ROTA_PER_DAY = 80, TARGET_DAYS = 30;
+const md = (a, n) => ((a % n) + n) % n;
+function shiftPos(team, iso) { return md(md(daysBetween(TEAM_ANCHOR, iso), 5) - TEAM_START[team], 5); }
+function shiftOf(team, iso) { const p = shiftPos(team, iso); return p === 0 || p === 1 ? "D" : p === 2 ? "N" : ""; }
+function teamCode(team, iso) { const p = shiftPos(team, iso); if (p > 2) return ""; const start = addDays(iso, -p); return team + (md(Math.floor(daysBetween(TEAM_NO_REF[team], start) / 5), 10) + 1); }
+const cycleDays = cs => Array.from({ length: CYCLE_LEN }, (_, i) => addDays(cs, i));
+const SHC = { D: "var(--blue)", N: "var(--indigo)", V: "var(--green)", O: "var(--gray)" };
+const SHN = { D: "D", N: "N", V: "VL", O: "放" };
+const SH = (() => { let st = {}; try { st = JSON.parse(pref("shift.state") || "{}") || {}; } catch (e) {} return Object.assign({ mode: "move", cyc: "", from: "E", to: "B", date: "", ov: {}, team: "E", cs: "", ce: "" }, st); })();
+const saveSH = () => setPref("shift.state", JSON.stringify(SH));
+function shiftCycles() {
+  const first = cycleStartFor("2025-12-07"), cur = cycleStartFor(todayISO()), out = [];
+  for (let c = first; c <= addDays(cur, CYCLE_LEN * 4); c = addDays(c, CYCLE_LEN)) out.push(c);
+  return out;
+}
+function teamSeg(id, val) { return `<div class="seg" id="${id}">${TEAMS.map(t => `<button type="button" data-v="${t}" class="${t === val ? "on" : ""}">${t}</button>`).join("")}</div>`; }
+function calGrid(days, cell) {
+  let html = '<div class="cal"><div class="wk">' + WD.map(w => `<div class="wh">${w}</div>`).join("");
+  let lastMonth = "";
+  days.forEach((d, i) => {
+    const m = d.slice(0, 7);
+    if (m !== lastMonth) {
+      if (i) for (let k = new Date(toUTC(d)).getUTCDay(); k < 7 && k > 0; k++) html += '<div class="dc blank"></div>';
+      html += `<div class="month-h">${+d.slice(0, 4)}年${+d.slice(5, 7)}月</div>`;
+      for (let k = 0; k < new Date(toUTC(d)).getUTCDay(); k++) html += '<div class="dc blank"></div>';
+      lastMonth = m;
+    }
+    html += cell(d);
+  });
+  return html + "</div></div>";
+}
+function renderShift() {
+  const cycles = shiftCycles();
+  if (!SH.cyc || !cycles.includes(SH.cyc)) SH.cyc = cycleStartFor(todayISO());
+  const days = cycleDays(SH.cyc), cEnd = cycleEnd(SH.cyc);
+  if (!SH.date || SH.date < SH.cyc || SH.date > cEnd) SH.date = todayISO() >= SH.cyc && todayISO() <= cEnd ? todayISO() : SH.cyc;
+  if (!SH.cs) { SH.cs = todayISO(); SH.ce = addDays(todayISO(), 4); }
+  const today = todayISO();
+  const cycOpts = [...groupByYear(cycles)].map(([y, arr]) => `<optgroup label="${y} 年">${arr.map(c => `<option value="${c}"${c === SH.cyc ? " selected" : ""}>${shortRange(c)}</option>`).join("")}</optgroup>`).join("");
+  let body = `<div class="sh-seg"><div class="seg" id="sh-mode"><button type="button" data-m="move" class="${SH.mode === "move" ? "on" : ""}">調隊</button><button type="button" data-m="course" class="${SH.mode === "course" ? "on" : ""}">上課程</button></div></div>`;
+
+  if (SH.mode === "move") {
+    let o = 0, n = 0, a = 0, changed = 0;
+    const rows = days.map(d => {
+      const os = shiftOf(SH.from, d), ns = shiftOf(SH.to, d), auto = d < SH.date ? os : ns;
+      const act = SH.ov[d] || (auto || "O"); if (SH.ov[d]) changed++;
+      if (os) o++; if (ns) n++; if (act !== "O") a++;
+      return { d, os, ns, act };
+    });
+    const diff = a - TARGET_DAYS;
+    const msg = diff > 0 ? { t: `多返 ${diff} 日 → 要補放 ${diff} 日`, c: "var(--orange)" } : diff < 0 ? { t: `少返 ${-diff} 日 → 要補返 ${-diff} 日`, c: "var(--red)" } : { t: "啱啱好 30 日，唔使補", c: "var(--green)" };
+    body += `<div class="section"><div class="group">
+        <label class="row"><span class="main t">循環</span><select id="sh-cyc" class="full">${cycOpts}</select>${ic("updown", "chev")}</label>
+        <div class="row team-row"><span class="main t">原本隊伍</span>${teamSeg("sh-from", SH.from)}</div>
+        <div class="row team-row"><span class="main t">轉去隊伍</span>${teamSeg("sh-to", SH.to)}</div>
+        <label class="row"><span class="main t">轉隊日期</span><input type="date" id="sh-date" value="${SH.date}" min="${SH.cyc}" max="${cEnd}"></label>
+      </div><div class="section-f">轉隊日期當日起跟新隊伍；之前跟原本隊伍。</div></div>
+      <div class="res" style="--c:${msg.c}"><div class="big"><b class="num">${a}</b><span>日實際上班（目標 ${TARGET_DAYS} 日）</span></div>
+        <div class="msg">${msg.t}</div>
+        <div class="stats num"><div><small>原本 ${SH.from} 隊</small><b>${o} 日</b></div><div><small>新 ${SH.to} 隊</small><b>${n} 日</b></div><div><small>賺 Rota</small><b>${hm(a * ROTA_PER_DAY)}</b></div></div>
+        <div class="note">${fmtYMD(SH.cyc)} – ${fmtYMD(cEnd)}。${changed ? `你改咗 ${changed} 日（橙框）。` : ""}VL 當返咗工。撳下面任何一日可以改返工／放假。</div></div>
+      <div class="cal-legend"><span><i style="background:var(--blue)"></i>D 日更</span><span><i style="background:var(--indigo)"></i>N 夜更</span><span><i style="background:var(--green)"></i>VL</span><span>細字：原本隊／新隊</span></div>
+      ${calGrid(days, d => { const r = rows.find(x => x.d === d), w = r.act !== "O";
+        return `<button type="button" class="dc${w ? " w" : ""}${SH.ov[d] ? " ov" : ""}${d === today ? " today" : ""}" data-d="${d}" style="--c:${SHC[r.act]}"><span class="dn">${+d.slice(8)}</span><span class="cd">${w ? SHN[r.act] : ""}</span><span class="cm">${SH.from}${r.os || "–"}·${SH.to}${r.ns || "–"}</span></button>`; })}
+      <div class="section" style="margin-top:12px"><div class="group"><button type="button" class="row center" id="sh-reset">${ic("history")} 清除改動，跟返自動</button></div></div>`;
+  } else {
+    const s0 = SH.cs <= SH.ce ? SH.cs : SH.ce, s1 = SH.cs <= SH.ce ? SH.ce : SH.cs;
+    const courseDays = []; for (let d = s0; d <= s1 && courseDays.length < 400; d = addDays(d, 1)) courseDays.push(d);
+    const missed = courseDays.filter(d => shiftOf(SH.team, d));
+    const byCycle = new Map(); missed.forEach(d => { const c = cycleStartFor(d); byCycle.set(c, (byCycle.get(c) || 0) + 1); });
+    const cyclesTouched = [...new Set(courseDays.map(cycleStartFor))];
+    const gridDays = cyclesTouched.flatMap(cycleDays);
+    body += `<div class="section"><div class="group">
+        <div class="row team-row"><span class="main t">所屬隊伍</span>${teamSeg("sh-team", SH.team)}</div>
+        <label class="row"><span class="main t">上課開始</span><input type="date" id="sh-cs" value="${SH.cs}"></label>
+        <label class="row"><span class="main t">上課完</span><input type="date" id="sh-ce" value="${SH.ce}"></label>
+      </div><div class="section-f">上堂期間撞正本身要返嘅日子先計，每日扣 1 小時 20 分鐘 Rota；本身放假嗰日唔計。</div></div>
+      <div class="res" style="--c:var(--pink)"><div class="big"><b class="num">${missed.length}</b><span>日本身要返，因上堂冇返</span></div>
+        <div class="msg">要扣 Rota ${hm(missed.length * ROTA_PER_DAY)}</div>
+        <div class="stats num"><div><small>上課日數</small><b>${courseDays.length} 日</b></div><div><small>撞正 D／N</small><b>${missed.filter(d => shiftOf(SH.team, d) === "D").length}／${missed.filter(d => shiftOf(SH.team, d) === "N").length}</b></div><div><small>每日扣</small><b>1:20</b></div></div>
+        <div class="note">${[...byCycle].map(([c, k]) => `${shortRange(c)}：離開本身 ${k} 日，實際上班 ${TARGET_DAYS - k} 日`).join("<br>") || "上課期間冇撞正本身要返嘅日子。"}</div></div>
+      <div class="cal-legend"><span><i style="background:var(--pink)"></i>上課</span><span>劃線＝本身要返但上堂</span><span><i style="background:var(--blue)"></i>本身 D／N</span></div>
+      ${calGrid(gridDays, d => { const sh = shiftOf(SH.team, d), inC = d >= s0 && d <= s1;
+        return `<div class="dc${inC ? " crs" : sh ? " w" : ""}${inC && sh ? " miss" : ""}${d === today ? " today" : ""}" style="--c:${SHC[sh] || ""}"><span class="dn">${+d.slice(8)}</span><span class="cd">${inC ? (sh || "課") : sh}</span><span class="cm">${sh ? teamCode(SH.team, d) : ""}</span></div>`; })}`;
+  }
+  $("shift-body").innerHTML = body;
+  const q = id => $(id);
+  q("sh-mode").querySelectorAll("button").forEach(b => b.onclick = () => { SH.mode = b.dataset.m; saveSH(); renderShift(); });
+  const segBind = (id, key, reset) => { const el = q(id); if (el) el.querySelectorAll("button").forEach(b => b.onclick = () => { SH[key] = b.dataset.v; if (reset) SH.ov = {}; saveSH(); renderShift(); }); };
+  segBind("sh-from", "from", true); segBind("sh-to", "to", true); segBind("sh-team", "team");
+  if (q("sh-cyc")) q("sh-cyc").onchange = ev => { SH.cyc = ev.target.value; SH.date = ""; SH.ov = {}; saveSH(); renderShift(); };
+  if (q("sh-date")) q("sh-date").onchange = ev => { if (ev.target.value) { SH.date = ev.target.value; SH.ov = {}; saveSH(); renderShift(); } };
+  if (q("sh-cs")) q("sh-cs").onchange = ev => { if (ev.target.value) { SH.cs = ev.target.value; saveSH(); renderShift(); } };
+  if (q("sh-ce")) q("sh-ce").onchange = ev => { if (ev.target.value) { SH.ce = ev.target.value; saveSH(); renderShift(); } };
+  if (q("sh-reset")) q("sh-reset").onclick = () => { SH.ov = {}; saveSH(); renderShift(); UI.toast("已跟返自動", "history"); };
+  $("shift-body").querySelectorAll("button.dc[data-d]").forEach(b => b.onclick = () => {
+    const d = b.dataset.d, set = v => { if (v) SH.ov[d] = v; else delete SH.ov[d]; saveSH(); const y = $("shift-scroll").scrollTop; renderShift(); $("shift-scroll").scrollTop = y; };
+    UI.actionSheet({ title: `${fmtYMD(d)}（星期${weekday(d)}）`, message: `原本 ${SH.from} 隊：${shiftOf(SH.from, d) || "放"}　新 ${SH.to} 隊：${shiftOf(SH.to, d) || "放"}`, actions: [
+      { label: "返 D（日更）", onClick: () => set("D") }, { label: "返 N（夜更）", onClick: () => set("N") },
+      { label: "放假（唔返）", onClick: () => set("O") }, { label: "VL（當返咗工）", onClick: () => set("V") },
+      { label: "跟返自動", onClick: () => set(null) }] });
+  });
 }
 
 /* ============================================================
@@ -1938,11 +2095,11 @@ function openProgSheet(cs, sub) {
 /* ============================================================
    分頁、PIN、開 App
    ============================================================ */
-function activeView() { return ["add", "calc", "tools", "prog", "progx", "ot", "set"].find(v => $("view-" + v).classList.contains("active")) || "add"; }
+function activeView() { return ["add", "calc", "tools", "prog", "progx", "shift", "ot", "set"].find(v => $("view-" + v).classList.contains("active")) || "add"; }
 function refreshView() {
   const v = activeView();
   if (v === "add") renderAdd(); else if (v === "ot") renderOT(); else if (v === "set") renderSettings();
-  else if (v === "tools") renderTools(); else if (v === "prog") renderProg(); else if (v === "progx") renderProgX();
+  else if (v === "tools") renderTools(); else if (v === "prog") renderProg(); else if (v === "progx") renderProgX(); else if (v === "shift") renderShift();
 }
 function show(view) {
   $("view-add").classList.toggle("active", view === "add");
@@ -1951,18 +2108,20 @@ function show(view) {
   $("view-tools").classList.toggle("active", view === "tools");
   $("view-prog").classList.toggle("active", view === "prog");
   $("view-progx").classList.toggle("active", view === "progx");
+  $("view-shift").classList.toggle("active", view === "shift");
   $("view-set").classList.toggle("active", view === "set");
-  const tab = ["ot", "prog", "progx"].includes(view) ? "tools" : view;
+  const tab = ["ot", "prog", "progx", "shift"].includes(view) ? "tools" : view;
   document.querySelectorAll("#tabbar button[data-go]").forEach(b => { b.classList.toggle("on", b.dataset.go === tab); if (b.dataset.go === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   if (view === "add") { addEntry = ""; renderAdd(); }
   else if (view === "ot") renderOT();
   else if (view === "tools") renderTools();
   else if (view === "prog") { renderProg(); teamPull(); }
   else if (view === "progx") { renderProgX(); teamPull(); }
+  else if (view === "shift") renderShift();
   else if (view === "set") renderSettings();
   else { cmode = view === "calc" ? "std" : "time"; buildKeys(); renderCalc(); }
 }
-function route() { const h = location.hash.slice(1); show(["ot", "set", "calc", "time", "tools", "prog", "progx"].includes(h) ? h : "add"); }
+function route() { const h = location.hash.slice(1); show(["ot", "set", "calc", "time", "tools", "prog", "progx", "shift"].includes(h) ? h : "add"); }
 window.addEventListener("hashchange", route);
 function go(h) { if (location.hash.slice(1) === h || (h === "add" && !location.hash)) route(); else location.hash = h; }
 $("tabbar").addEventListener("click", e => { const b = e.target.closest("button[data-go]"); if (b) go(b.dataset.go); });
@@ -1970,6 +2129,7 @@ UI.bindLargeTitle($("ot-scroll"), $("ot-nav"));
 UI.bindLargeTitle($("tools-scroll"), $("tools-nav"));
 UI.bindLargeTitle($("prog-scroll"), $("prog-nav"));
 UI.bindLargeTitle($("progx-scroll"), $("progx-nav"));
+UI.bindLargeTitle($("shift-scroll"), $("shift-nav"));
 document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => go(b.dataset.back));
 UI.bindLargeTitle($("set-scroll"), $("set-nav"));
 
@@ -2077,7 +2237,7 @@ pinGate(() => {
   startSync(authResult);
   if (!pref("persistAsked")) { setPref("persistAsked", "1"); WebBackup.requestPersist(); }
 });
-window.__ot = { cycleStartFor, openingFor, closingFor, parseHM, hm, addDays, daysBetween, cycleList, cycleName, cycleRange, get ot() { return ot; } };
+window.__ot = { shiftOf, teamCode, cycleStartFor, openingFor, closingFor, parseHM, hm, addDays, daysBetween, cycleList, cycleName, cycleRange, get ot() { return ot; } };
 </script>
 </body>
 </html>
