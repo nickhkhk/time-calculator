@@ -305,6 +305,11 @@ button.row:active, .row.tap:active { background: var(--fill3); }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* 寄存標誌旁邊：今日日期＋時間 */
+.host-strip { position: fixed; left: 0; bottom: 0; z-index: 21; display: none; align-items: center; gap: 6px; padding: 0 0 0 16px;
+  color: var(--label2); font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; pointer-events: none; }
+.host-strip.show { display: flex; }
+.host-strip b { color: var(--label); font-weight: 600; font-size: 15px; }
 /* PIN 鎖 */
 .gate { position: fixed; inset: 0; background: var(--kp-bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; z-index: 90; }
 .gate[hidden] { display: none; }
@@ -416,6 +421,7 @@ button.row:active, .row.tap:active { background: var(--fill3); }
   <button data-go="ot"><span data-ic="list"></span><span class="lb">睇超時紀錄</span></button>
   <button data-go="set"><span data-ic="gear"></span><span class="lb">設定</span><i class="dot hidden" id="set-dot"></i></button>
 </nav>
+<div class="host-strip num" id="host-strip" aria-hidden="true"><span id="hs-date"></span><b id="hs-time"></b></div>
 
 <script>
 /* ==== IOSWebUIKit v1 — 圖示（SF Symbols 風格線條，自己畫）＋介面小工具 ====
@@ -778,7 +784,7 @@ const GoogleDriveSync = (() => {
 </script>
 <script>
 /* ================= App：時間計算機 ================= */
-const APP_VERSION = "2.1";
+const APP_VERSION = "2.1.1";
 /* Google 雲端儲存：喺 Google Cloud 建立「網頁應用程式」OAuth 用戶端 ID 之後貼喺下面（步驟睇 README.md）。
    亦可以暫時喺 App 嘅「設定 › Google 設定（進階）」度貼。 */
 const GOOGLE_CLIENT_ID = "";
@@ -1679,6 +1685,40 @@ async function startSync(auth) {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && drive.isConnected() && drive.tokenValid() && autoSync()) syncNow(); });
 window.addEventListener("online", () => { if (pref("sync.dirty") === "1") scheduleSync(); });
+
+/* 寄存網站（例如 Netlify 免費計劃）喺右下角加嘅標誌：唔遮佢，將分頁列推高讓位，啲掣就唔會被遮 */
+function reserveForHostBadge() {
+  const f = document.getElementById("nl-badge-frame");
+  let space = 0;
+  if (f && getComputedStyle(f).display !== "none" && getComputedStyle(f).visibility !== "hidden") {
+    const r = f.getBoundingClientRect();
+    if (r.height > 0 && r.height < 160) space = Math.max(0, Math.round(window.innerHeight - r.top) + 2);
+  }
+  const strip = $("host-strip");
+  if (space) {
+    const r = f.getBoundingClientRect();
+    const h = Math.round(window.innerHeight - r.top) + "px", w = Math.max(0, Math.round(r.left) - 8) + "px";
+    if (strip.style.height !== h) strip.style.height = h;
+    if (strip.style.maxWidth !== w) strip.style.maxWidth = w;
+    if (!strip.classList.contains("show")) { strip.classList.add("show"); tickHostClock(); }
+  } else if (strip.classList.contains("show")) strip.classList.remove("show");
+  const v = space ? `max(env(safe-area-inset-bottom), ${space}px)` : "";
+  if (document.documentElement.style.getPropertyValue("--safe-b") !== v) {
+    if (v) document.documentElement.style.setProperty("--safe-b", v); else document.documentElement.style.removeProperty("--safe-b");
+  }
+}
+function tickHostClock() {
+  const d = new Date();
+  $("hs-date").textContent = `${d.getMonth() + 1}月${d.getDate()}日（${WD[d.getDay()]}）`;
+  $("hs-time").textContent = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+setInterval(() => { if ($("host-strip").classList.contains("show")) tickHostClock(); }, 1000);
+/* 只睇有冇新元素加入（唔睇 style 改動，避免自己改 style 又觸發自己） */
+let badgeTimer = 0;
+new MutationObserver(() => { clearTimeout(badgeTimer); badgeTimer = setTimeout(reserveForHostBadge, 300); }).observe(document.body, { childList: true });
+setInterval(reserveForHostBadge, 3000);
+window.addEventListener("resize", reserveForHostBadge);
+setTimeout(reserveForHostBadge, 1500);
 
 /* 開 App */
 paintIcons();
