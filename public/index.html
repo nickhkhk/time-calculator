@@ -226,8 +226,9 @@ button.row:active, .row.tap:active { background: var(--fill3); }
 
 /* 數字鍵（iOS 計算機風格） */
 .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-/* 數字鍵盤大約佔畫面 30%（5 行） */
-#keys { --kh: max(34px, calc((30vh - 32px) / 5)); --kh: max(34px, calc((30dvh - 32px) / 5)); }
+/* 數字鍵盤最多佔 App 畫面（標題同底部分頁之間）一半：5 行 */
+#keys { --app-h: calc(100vh - 180px); --app-h: calc(100dvh - 180px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  --kh: clamp(36px, calc((var(--app-h) * .5 - 32px) / 5), 64px); }
 .key { border: 0; border-radius: 999px; height: var(--kh, clamp(46px, min(18vw, 8.6vh), 80px)); font-size: clamp(1.1rem, calc(var(--kh, 60px) * .46), 1.9rem);
   background: var(--key-num); color: var(--key-num-t); display: flex; align-items: center; justify-content: center; cursor: pointer;
   user-select: none; -webkit-user-select: none; transition: filter .1s; font-weight: 400; padding: 0; }
@@ -257,8 +258,9 @@ button.row:active, .row.tap:active { background: var(--fill3); }
 .add-disp .to b { color: var(--c); }
 .add-disp .amt { font-size: clamp(2.4rem, 12vw, 3.3rem); font-weight: 300; line-height: 1.12; }
 .add-disp .pre { font-size: 13px; color: var(--label2); min-height: 1.3em; }
-/* 入數鍵盤：大約佔畫面 30%（4 行） */
-#add-keys { --kh: max(32px, calc((30vh - 24px) / 4)); --kh: max(32px, calc((30dvh - 24px) / 4)); gap: 8px; }
+/* 入數鍵盤＋下面三個掣：最多佔 App 畫面一半 */
+#add-keys { --app-h: calc(100vh - 180px); --app-h: calc(100dvh - 180px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  --kh: clamp(34px, calc((var(--app-h) * .5 - 24px - 56px) / 4), 56px); gap: 8px; }
 .key.unit { font-size: clamp(1rem, calc(var(--kh, 60px) * .38), 1.5rem); }
 .acts { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
 .acts .btn { min-height: 48px; padding: 0 6px; }
@@ -944,7 +946,7 @@ const GoogleDriveSync = (() => {
 </script>
 <script>
 /* ================= App：時間計算機 ================= */
-const APP_VERSION = "2.5.4";
+const APP_VERSION = "2.5.5";
 /* Google 雲端儲存：喺 Google Cloud 建立「網頁應用程式」OAuth 用戶端 ID 之後貼喺下面（步驟睇 README.md）。
    亦可以暫時喺 App 嘅「設定 › Google 設定（進階）」度貼。 */
 const GOOGLE_CLIENT_ID = "";
