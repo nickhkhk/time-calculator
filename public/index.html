@@ -233,6 +233,13 @@ button.row:active, .row.tap:active { background: var(--fill3); }
   background: var(--key-num); color: var(--key-num-t); display: flex; align-items: center; justify-content: center; cursor: pointer;
   user-select: none; -webkit-user-select: none; transition: filter .1s; font-weight: 400; padding: 0; }
 .key:active { filter: var(--key-press); }
+/* 撳掣特效：縮一縮＋光圈 */
+.key, .acts .btn, .gate .key { position: relative; overflow: hidden; transition: transform .09s ease-out, filter .1s; }
+.key.pressed, .acts .btn.pressed { transform: scale(.92); filter: var(--key-press); }
+.key::after, .acts .btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 65%); opacity: 0; transform: scale(.3); pointer-events: none; }
+.key.pressed::after, .acts .btn.pressed::after { animation: keyflash .35s ease-out; }
+@keyframes keyflash { 0% { opacity: .9; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.4); } }
+@media (prefers-reduced-motion: reduce) { .key.pressed, .acts .btn.pressed { transform: none; } .key.pressed::after, .acts .btn.pressed::after { animation: none; } }
 .keys, .key { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .key.fn { background: var(--key-fn); color: var(--key-fn-t); font-weight: 500; }
 .key.op { background: var(--orange); color: #fff; font-weight: 500; }
@@ -681,13 +688,44 @@ const UI = (() => {
     ], onDone: ([h, k]) => onDone && onDone(hrs[h] * 60 + mins[k]) });
   }
 
+  /* 按鍵聲：beep() 短「嘀」一聲；speak(text) 用手機內置語音讀出（預設廣東話 zh-HK）
+     要喺用家撳掣嗰下先叫（瀏覽器規定）；快速連撳會打斷上一句 */
+  let audioCtx = null;
+  function beep({ freq = 1250, ms = 45, volume = 0.18 } = {}) {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(volume, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
+      o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + ms / 1000 + 0.02);
+    } catch (e) {}
+  }
+  let voice = null;
+  function pickVoice(lang) {
+    const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+    return vs.find(v => v.lang === lang) || vs.find(v => v.lang && v.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase() + "-" + lang.slice(3).toLowerCase())) || vs.find(v => /yue|zh-HK|zh_HK/i.test(v.lang)) || null;
+  }
+  function speak(text, { lang = "zh-HK", rate = 1.15 } = {}) {
+    if (!text || !window.speechSynthesis) return false;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(text));
+      voice = voice || pickVoice(lang); if (voice) { try { u.voice = voice; } catch (e) { voice = null; } }
+      u.lang = lang; u.rate = rate;
+      speechSynthesis.speak(u); return true;
+    } catch (e) { return false; }
+  }
+  if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { voice = null; };
+  const canSpeak = () => !!window.speechSynthesis;
+
   /* 外觀：auto | light | dark */
   function applyTheme(mode) {
     const r = document.documentElement;
     if (mode === "light" || mode === "dark") r.dataset.theme = mode; else delete r.dataset.theme;
   }
 
-  return { esc, toast, actionSheet, openSheet, wheelPicker, timePicker, bindLargeTitle, applyTheme };
+  return { esc, toast, actionSheet, openSheet, wheelPicker, timePicker, beep, speak, canSpeak, bindLargeTitle, applyTheme };
 })();
 /* ==== end IOSWebUIKit js ==== */
 </script>
@@ -946,7 +984,7 @@ const GoogleDriveSync = (() => {
 </script>
 <script>
 /* ================= App：時間計算機 ================= */
-const APP_VERSION = "2.5.5";
+const APP_VERSION = "2.6";
 /* Google 雲端儲存：喺 Google Cloud 建立「網頁應用程式」OAuth 用戶端 ID 之後貼喺下面（步驟睇 README.md）。
    亦可以暫時喺 App 嘅「設定 › Google 設定（進階）」度貼。 */
 const GOOGLE_CLIENT_ID = "";
@@ -1164,7 +1202,7 @@ function renderCalc() {
   const sig = cmode + ":" + calc.history.length;
   if (sig !== lastSig) { lastSig = sig; renderTape(); }
 }
-$("keys").addEventListener("click", e => { const b = e.target.closest("button[data-key]"); if (b) cPress(b.dataset.key); });
+$("keys").addEventListener("click", e => { const b = e.target.closest("button[data-key]"); if (b) { cPress(b.dataset.key); if (b.dataset.key === "=") { lastSpoken = ""; speakResult(); } } });
 $("calc-clear").onclick = () => {
   const n = calc.history.filter(r => (r.m || "time") === cmode).length;
   if (!n) return UI.toast("未有計算紀錄", "info");
@@ -1685,8 +1723,10 @@ function renderSettings() {
     <div class="section"><div class="section-h">外觀與安全</div><div class="group icons">
       <label class="row"><span class="badge" style="background:var(--indigo)">${ic("appearance")}</span><span class="main t">外觀</span>
         <select id="s-theme" class="pick"><option value="auto"${theme === "auto" ? " selected" : ""}>跟系統</option><option value="light"${theme === "light" ? " selected" : ""}>淺色</option><option value="dark"${theme === "dark" ? " selected" : ""}>深色</option></select>${ic("updown", "chev")}</label>
+      <label class="row"><span class="badge" style="background:var(--pink)">${ic("info")}</span><span class="main t">按鍵聲音</span>
+        <select id="s-sound" class="pick">${[["off", "關"], ["beep", "嘀聲"], ["speak", "讀出數字同功能"]].map(([v, l]) => `<option value="${v}"${soundMode() === v ? " selected" : ""}>${l}</option>`).join("")}</select>${ic("updown", "chev")}</label>
       <label class="row"><span class="badge" style="background:var(--gray)">${ic("lock")}</span><span class="main t">開 App 要 PIN</span><span class="sw"><input type="checkbox" id="s-pin"${pinIsEnabled() ? " checked" : ""}><span></span></span></label>
-    </div><div class="section-f">PIN：<b>24624046</b>。同一部機入一次就得。密碼寫喺網頁原始碼，只係擋普通人，唔係真保安。</div></div>
+    </div><div class="section-f">按鍵聲音：「讀出」用手機內置嘅廣東話語音，iPhone 要開咗響鬧（唔係靜音模式）先聽到；PIN 數字唔會讀出。PIN：<b>24624046</b>。同一部機入一次就得。密碼寫喺網頁原始碼，只係擋普通人，唔係真保安。</div></div>
 
     <div class="section"><div class="section-h">Google 設定（進階）</div><div class="group icons">
       ${GOOGLE_CLIENT_ID ? `<div class="row"><span class="badge" style="background:var(--gray)">${ic("key")}</span><span class="main t">用戶端 ID</span><span class="v">已內置</span></div>`
@@ -1734,6 +1774,8 @@ function renderSettings() {
   s("s-csv").onclick = exportCSV;
   s("s-import").onclick = importFlow;
   s("s-restore").onclick = restoreFlow;
+  s("s-sound").onchange = ev => { const v = ev.target.value; setPref("keysound", v === "off" ? null : v);
+    if (v === "beep") UI.beep(); else if (v === "speak") { if (!UI.speak("一 二 三，加，等於")) UI.toast("呢部機唔支援讀出，會改用嘀聲", "info"); } };
   s("s-theme").onchange = ev => { const v = ev.target.value; setPref("theme", v === "auto" ? null : v); UI.applyTheme(v); };
   s("s-pin").onchange = ev => { setPref("pinEnabled", ev.target.checked ? "1" : null); setPref("pinOK", null); UI.toast(ev.target.checked ? "下次開 App 要入 PIN" : "已關閉 PIN", "lock"); };
   if (s("s-cid")) s("s-cid").onchange = ev => { setPref("gdrive.clientId", ev.target.value.trim() || null); UI.toast("已儲存，重新載入…", "key"); setTimeout(() => location.reload(), 700); };
@@ -2260,6 +2302,38 @@ async function startSync(auth) {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && drive.isConnected() && drive.tokenValid() && autoSync()) syncNow(); });
 window.addEventListener("online", () => { if (pref("sync.dirty") === "1") scheduleSync(); });
+
+/* ============================================================
+   撳掣特效＋聲音（設定 › 按鍵聲音：關／嘀聲／讀出數字同功能）
+   ============================================================ */
+const SPEAK_KEY = { "+": "加", "-": "減", "*": "乘", "/": "除", "=": "等於", ".": "點", "neg": "正負", "clear": "清除", "back": "刪除", "copy": "複製",
+  h: "時", m: "分", "00": "零零", add: "加入", ded: "扣鐘", lv: "放假" };
+const DIGITS = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+function keySpeech(btn) {
+  const k = btn.dataset.key || btn.dataset.k || btn.dataset.pin || (btn.id === "a-add" ? "add" : btn.id === "a-ded" ? "ded" : btn.id === "a-lv" ? "lv" : "");
+  if (btn.dataset.pin && /^\d$/.test(k)) return "";          // PIN 唔讀出，免得俾人聽到
+  if (/^\d$/.test(k)) return DIGITS[+k];
+  return SPEAK_KEY[k] || "";
+}
+const soundMode = () => pref("keysound") || "off";
+function keyFeedback(btn) {
+  btn.classList.remove("pressed"); void btn.offsetWidth; btn.classList.add("pressed");
+  clearTimeout(btn._pt); btn._pt = setTimeout(() => btn.classList.remove("pressed"), 160);
+  const mode = soundMode();
+  if (mode === "beep") UI.beep({ freq: btn.classList.contains("op") ? 980 : btn.classList.contains("fn") ? 820 : 1250 });
+  else if (mode === "speak") { if (btn.dataset.key === "=") return; /* 「等於＋答案」由 speakResult 讀 */ const t = keySpeech(btn); if (t) UI.speak(t); else UI.beep(); }
+}
+document.addEventListener("pointerdown", e => {
+  const b = e.target.closest(".key, .acts .btn");
+  if (b && !b.disabled) keyFeedback(b);
+}, { passive: true });
+/* 讀出計算結果（按「＝」之後） */
+let lastSpoken = "";
+function speakResult() {
+  if (soundMode() !== "speak") return;
+  const r = $("main").textContent.replace(/,/g, "").replace(/^−/, "負");
+  if (r && r !== lastSpoken) { lastSpoken = r; setTimeout(() => UI.speak("等於 " + r), 60); }
+}
 
 /* 寄存網站（例如 Netlify 免費計劃）喺右下角加嘅標誌：唔遮佢，將分頁列推高讓位，啲掣就唔會被遮 */
 function reserveForHostBadge() {
