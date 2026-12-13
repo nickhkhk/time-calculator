@@ -17,8 +17,15 @@ type Cell = { s: number[]; na: boolean[]; who?: ({ by: string; at: number; s: nu
 type Doc = { v: 1; progress: Record<string, Cell>; progressX: Record<string, Cell>; log: { at: number; by: string; key: string; i: number; s: number; na?: boolean }[]; updatedAt: number }
 
 const empty = (): Doc => ({ v: 1, progress: {}, progressX: {}, log: [], updatedAt: 0 })
+// 網站放咗喺 GitHub Pages，要准佢跨網域呼叫呢個 API
+const ALLOWED_ORIGINS = ["https://nickhkhk.github.io", "https://hk-time-calculator.netlify.app"]
+let corsOrigin = ""
+const cors = (): Record<string, string> => corsOrigin ? {
+  "access-control-allow-origin": corsOrigin, "vary": "Origin",
+  "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type, x-team-code", "access-control-max-age": "86400"
+} : {}
 const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } })
+  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...cors() } })
 
 async function teamId(code: string) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("timecalc-team:" + code.trim().toLowerCase()))
@@ -50,6 +57,9 @@ function cleanBucket(input: unknown, isX: boolean): Record<string, Cell> {
 }
 
 export default async (req: Request, context: Context) => {
+  const origin = req.headers.get("origin") || ""
+  corsOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ""
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors() })
   const code = req.headers.get("x-team-code") || ""
   if (code.trim().length < 6 || code.length > 64) return json({ error: "團隊碼要最少 6 個字" }, 400)
   const store = getStore({ name: "dsoa-teams", consistency: "strong" })
@@ -104,6 +114,6 @@ export default async (req: Request, context: Context) => {
 
 export const config: Config = {
   path: "/api/team",
-  method: ["GET", "POST"],
+  method: ["GET", "POST", "OPTIONS"],
   rateLimit: { windowLimit: 120, windowSize: 60, aggregateBy: ["ip", "domain"] }
 }

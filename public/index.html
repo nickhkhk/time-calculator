@@ -984,7 +984,7 @@ const GoogleDriveSync = (() => {
 </script>
 <script>
 /* ================= App：時間計算機 ================= */
-const APP_VERSION = "2.6";
+const APP_VERSION = "2.6.1";
 /* Google 雲端儲存：喺 Google Cloud 建立「網頁應用程式」OAuth 用戶端 ID 之後貼喺下面（步驟睇 README.md）。
    亦可以暫時喺 App 嘅「設定 › Google 設定（進階）」度貼。 */
 const GOOGLE_CLIENT_ID = "";
@@ -2033,11 +2033,13 @@ function setProg(cs, p, sub) {
 /* ---- 團隊共用（伺服器：/api/team） ---- */
 const TEAM = { busy: false, last: Number(pref("team.last") || 0), err: "", timer: 0 };
 function teamSaveCache() { setPref("team.cache", JSON.stringify(teamDoc)); setPref("team.last", TEAM.last = Date.now()); }
+/* 團隊 API 喺 Netlify；網站喺 GitHub Pages 都連得到 */
+const TEAM_API = /netlify\.app$/.test(location.hostname) ? "/api/team" : "https://hk-time-calculator.netlify.app/api/team";
 async function teamApi(method, body) {
-  if (!/^https?:$/.test(location.protocol)) throw new Error("團隊共用要喺網上版（Netlify 網址）用");
-  const res = await fetch("/api/team", { method, headers: Object.assign({ "x-team-code": pref("team.code") || "" }, body ? { "content-type": "application/json" } : {}), body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
+  if (!/^https?:$/.test(location.protocol)) throw new Error("團隊共用要用網上版（GitHub 或 Netlify 網址）");
+  const res = await fetch(TEAM_API, { method, headers: Object.assign({ "x-team-code": pref("team.code") || "" }, body ? { "content-type": "application/json" } : {}), body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
   let j = null; try { j = await res.json(); } catch (e) {}
-  if (!res.ok || !j) { const e = new Error((j && j.error) || (res.status === 404 ? "呢個網址冇團隊共用功能（要用 Netlify 網址）" : "伺服器錯誤 " + res.status)); e.status = res.status; e.doc = j && j.doc; throw e; }
+  if (!res.ok || !j) { const e = new Error((j && j.error) || (res.status === 404 ? "團隊伺服器搵唔到" : "伺服器錯誤 " + res.status)); e.status = res.status; e.doc = j && j.doc; throw e; }
   return j;
 }
 async function teamPull({ quiet = true } = {}) {
