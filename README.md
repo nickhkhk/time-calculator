@@ -1,5 +1,9 @@
 # 時間計算機（網頁版）
 
+**網址：https://nickhkhk.github.io/time-calculator/**（GitHub Pages，`gh-pages` branch）
+團隊共用嘅伺服器仍然喺 Netlify（`https://hk-time-calculator.netlify.app/api/team`，只准 GitHub 同 Netlify 網址呼叫）。
+更新網站：將 `public/` 入面嘅檔案放入 `gh-pages` branch 再 push；伺服器有改先要 `netlify deploy --prod`。
+
 iPhone 同 Android 都用得嘅網頁 App，iOS 風格（跟系統淺色／深色）。可以加到主畫面當 App 用。
 
 ## 功能
