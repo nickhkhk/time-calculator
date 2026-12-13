@@ -63,7 +63,8 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* 快速連撳（例如數字鍵 0 0）唔會觸發 iPhone「撳兩下放大」；兩隻手指放大照樣用得 */
-html, body, button, a, input, select, label, .row, .key { touch-action: manipulation; }
+/* 每個元素都要設：iPhone 只睇到最近嘅捲動容器為止，淨係設 html 唔夠 */
+*, *::before, *::after { touch-action: manipulation; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--label); font-family: var(--font); font-size: 17px; line-height: 1.3;
   -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; overflow: hidden; }
@@ -943,7 +944,7 @@ const GoogleDriveSync = (() => {
 </script>
 <script>
 /* ================= App：時間計算機 ================= */
-const APP_VERSION = "2.5.2";
+const APP_VERSION = "2.5.3";
 /* Google 雲端儲存：喺 Google Cloud 建立「網頁應用程式」OAuth 用戶端 ID 之後貼喺下面（步驟睇 README.md）。
    亦可以暫時喺 App 嘅「設定 › Google 設定（進階）」度貼。 */
 const GOOGLE_CLIENT_ID = "";
@@ -1900,28 +1901,44 @@ function renderShift() {
   } else {
     const s0 = SH.cs <= SH.ce ? SH.cs : SH.ce, s1 = SH.cs <= SH.ce ? SH.ce : SH.cs;
     const courseDays = []; for (let d = s0; d <= s1 && courseDays.length < 400; d = addDays(d, 1)) courseDays.push(d);
-    const missed = courseDays.filter(d => shiftOf(SH.team, d));
-    const byCycle = new Map(); missed.forEach(d => { const c = cycleStartFor(d); byCycle.set(c, (byCycle.get(c) || 0) + 1); });
     const cyclesTouched = [...new Set(courseDays.map(cycleStartFor))];
     const gridDays = cyclesTouched.flatMap(cycleDays);
+    SH.cov = SH.cov || {};
+    /* 每日狀態：C 上堂、D/N 返工、R、V（VL）、O 放；自動＝上課期間撞正本身更就係 C */
+    const stateOf = d => { const sh = shiftOf(SH.team, d), inC = d >= s0 && d <= s1; return SH.cov[d] || (inC && sh ? "C" : sh || (inC ? "c" : "O")); };
+    const missed = gridDays.filter(d => stateOf(d) === "C" && shiftOf(SH.team, d));
+    const perCycle = cyclesTouched.map(c => { const ds = cycleDays(c); return { c, worked: ds.filter(d => ["D", "N", "V", "R"].includes(stateOf(d))).length, miss: ds.filter(d => stateOf(d) === "C" && shiftOf(SH.team, d)).length }; });
+    const changed = Object.keys(SH.cov).filter(d => gridDays.includes(d)).length;
     body += `<div class="section"><div class="group">
         <div class="row team-row"><span class="main t">所屬隊伍</span>${teamSeg("sh-team", SH.team)}</div>
         <label class="row"><span class="main t">上課開始</span><input type="date" id="sh-cs" value="${SH.cs}"></label>
         <label class="row"><span class="main t">上課完</span><input type="date" id="sh-ce" value="${SH.ce}"></label>
-      </div><div class="section-f">上堂期間撞正本身要返嘅日子先計，每日扣 1 小時 20 分鐘 Rota；本身放假嗰日唔計。</div></div>
-      <div class="res" style="--c:var(--pink)"><div class="big"><b class="num">${missed.length}</b><span>日本身要返，因上堂冇返</span></div>
-        <div class="msg">要扣 Rota ${hm(missed.length * ROTA_PER_DAY)}</div>
-        <div class="stats num"><div><small>上課日數</small><b>${courseDays.length} 日</b></div><div><small>撞正 D／N</small><b>${missed.filter(d => shiftOf(SH.team, d) === "D").length}／${missed.filter(d => shiftOf(SH.team, d) === "N").length}</b></div><div><small>每日扣</small><b>1:20</b></div></div>
-        <div class="note">${[...byCycle].map(([c, k]) => `${shortRange(c)}：離開本身 ${k} 日，實際上班 ${TARGET_DAYS - k} 日`).join("<br>") || "上課期間冇撞正本身要返嘅日子。"}</div></div>
-      <div class="cal-legend"><span><i style="background:var(--pink)"></i>上課</span><span>劃線＝本身要返但上堂</span><span><i style="background:var(--blue)"></i>本身 D／N</span></div>
-      ${calGrid(gridDays, d => { const sh = shiftOf(SH.team, d), inC = d >= s0 && d <= s1;
-        return `<div class="dc${inC ? " crs" : sh ? " w" : ""}${inC && sh ? " miss" : ""}${d === today ? " today" : ""}" style="--c:${SHC[sh] || ""}"><span class="dn">${+d.slice(8)}</span><span class="cd">${inC ? (sh || "課") : sh}</span><span class="cm">${sh ? teamCode(SH.team, d) : ""}</span></div>`; })}`;
+      </div><div class="section-f">上堂期間撞正本身要返嘅日子先計，每日扣 1 小時 20 分鐘 Rota；本身放假嗰日唔計。撳月曆任何一日可以改做 VL、R 等。</div></div>
+      <div class="res" style="--c:var(--pink)"><div class="big"><b class="num">${missed.length}</b><span>日</span></div>
+        <div class="msg">返少咗 ${missed.length} 日行動組嘅工</div>
+        <div class="stats num"><div><small>上課日數</small><b>${courseDays.length} 日</b></div><div><small>少返行動組</small><b>${missed.length} 日</b></div><div><small>要扣 Rota</small><b>${hm(missed.length * ROTA_PER_DAY)}</b></div></div>
+        <div class="note">${perCycle.map(x => `${shortRange(x.c)}：實際返行動組 ${x.worked} 日${x.worked < TARGET_DAYS ? `（少 ${TARGET_DAYS - x.worked} 日）` : x.worked > TARGET_DAYS ? `（多 ${x.worked - TARGET_DAYS} 日）` : ""}`).join("<br>")}${changed ? `<br>你改咗 ${changed} 日（橙框）。` : ""}</div></div>
+      <div class="cal-legend"><span><i style="background:var(--pink)"></i>上堂（扣）</span><span><i style="background:var(--blue)"></i>D</span><span><i style="background:var(--indigo)"></i>N</span><span><i style="background:var(--green)"></i>VL</span><span><i style="background:var(--orange)"></i>R</span></div>
+      ${calGrid(gridDays, d => { const sh = shiftOf(SH.team, d), st = stateOf(d), inC = d >= s0 && d <= s1;
+        const label = st === "C" ? "課" : st === "c" ? "" : st === "O" ? "" : SHN[st];
+        const cls = st === "C" ? " crs miss" : st === "c" ? " crs" : st === "O" ? "" : " w";
+        return `<button type="button" class="dc${cls}${SH.cov[d] ? " ov" : ""}${d === today ? " today" : ""}" data-cd="${d}" style="--c:${SHC[st] || "var(--pink)"}"><span class="dn">${+d.slice(8)}</span><span class="cd">${label}</span><span class="cm">${sh ? teamCode(SH.team, d) + (inC && st !== "C" ? "" : "") : (inC ? "上課" : "")}</span></button>`; })}
+      <div class="section" style="margin-top:12px"><div class="group"><button type="button" class="row center" id="sh-creset">${ic("history")} 清除改動，跟返自動</button></div></div>`;
   }
   $("shift-body").innerHTML = body;
   const q = id => $(id);
   q("sh-mode").querySelectorAll("button").forEach(b => b.onclick = () => { SH.mode = b.dataset.m; saveSH(); renderShift(); });
   const segBind = (id, key, reset) => { const el = q(id); if (el) el.querySelectorAll("button").forEach(b => b.onclick = () => { SH[key] = b.dataset.v; if (reset) SH.ov = {}; saveSH(); renderShift(); }); };
   segBind("sh-from", "from", true); segBind("sh-to", "to", true); segBind("sh-team", "team");
+  if (q("sh-creset")) q("sh-creset").onclick = () => { SH.cov = {}; saveSH(); renderShift(); UI.toast("已跟返自動", "history"); };
+  $("shift-body").querySelectorAll("button.dc[data-cd]").forEach(b => b.onclick = () => {
+    const d = b.dataset.cd, set = v => { SH.cov = SH.cov || {}; if (v) SH.cov[d] = v; else delete SH.cov[d]; saveSH(); const y = $("shift-scroll").scrollTop; renderShift(); $("shift-scroll").scrollTop = y; };
+    UI.actionSheet({ title: `${fmtYMD(d)}（星期${weekday(d)}）`, message: `本身 ${SH.team} 隊：${shiftOf(SH.team, d) || "放"}`, actions: [
+      { label: "上堂（冇返行動組，扣 Rota）", onClick: () => set("C") },
+      { label: "返 D（日更）", onClick: () => set("D") }, { label: "返 N（夜更）", onClick: () => set("N") },
+      { label: "R（放 Rota）", onClick: () => set("R") }, { label: "VL（當返咗工）", onClick: () => set("V") },
+      { label: "放假（唔返）", onClick: () => set("O") }, { label: "跟返自動", onClick: () => set(null) }] });
+  });
   if (q("sh-cyc")) q("sh-cyc").onchange = ev => { SH.cyc = ev.target.value; SH.date = ""; SH.ov = {}; saveSH(); renderShift(); };
   if (q("sh-date")) q("sh-date").onchange = ev => { if (ev.target.value) { SH.date = ev.target.value; SH.ov = {}; saveSH(); renderShift(); } };
   if (q("sh-cs")) q("sh-cs").onchange = ev => { if (ev.target.value) { SH.cs = ev.target.value; saveSH(); renderShift(); } };
